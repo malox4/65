@@ -1,0 +1,557 @@
+//@version=6
+indicator("65 Market Map", overlay = false, max_lines_count = 10, max_bars_back = 510, max_boxes_count = 16, max_labels_count = 7, max_polylines_count = 1)
+
+btcSymbol = input.symbol("BINANCE:BTCUSDT", "Тикер BTC")
+compactView = input.bool(true, "Компактный вид", group = "Отображение", display = display.none)
+trendHistory = input.int(160, "Глубина поиска опор", 40, 240, group = "Тренд", display = display.none)
+showHigherGuides = input.bool(false, "EMA50 двух старших ТФ на цене", group = "Тренд")
+levelCount = input.int(2, "Зон поддержки и сопротивления с каждой стороны", 1, 3, group = "Зоны")
+volumeThreshold = input.float(1.8, "Аномальный объём · кратность к среднему", 1.0, 10.0, 0.1, group = "Объём")
+markVolumeSpikes = input.bool(false, "Отмечать аномалии над свечами", group = "Объём")
+
+showGaps = input.bool(true, "Дисбалансы FVG", group = "Smart Money")
+showReactions = input.bool(true, "Точки реакции покупателей и продавцов", group = "Smart Money")
+
+const int SWING_WING = 5
+const int LEVEL_HISTORY = 500
+const int PROJECTION_BARS = 12
+const int BLOCKS_PER_SIDE = 2
+const int GAPS_PER_SIDE = 2
+const int OB_RETEST_BARS = 3
+
+const color SUPPORT = #16A879
+const color RESISTANCE = #DF5969
+const color NEUTRAL = #AAB4C3
+const color PANEL_BG = #171E2A
+const color DEMAND = #3989E5
+const color SUPPLY = #A064CE
+const color VOLUME_SPIKE = #FFAA28
+
+type Level
+    float price
+    float halfWidth
+    int side
+    int born
+    int roleSince
+    bool reversed = false
+    bool leftZone = false
+    bool confirmed = false
+
+type OrderBlock
+    box drawing
+    int firstTouch = na
+    bool reacted = false
+
+type SwingPivot
+    int index
+    float price
+
+type TrendLine
+    int startBar
+    float startPrice
+    int endBar
+    float endPrice
+    int side
+
+trendLinePrice(TrendLine ray, int atBar) =>
+    ray.startPrice + (ray.endPrice - ray.startPrice) * (atBar - ray.startBar) / (ray.endBar - ray.startBar)
+
+cleanAnchors(TrendLine ray) =>
+    bool clean = bar_index - ray.startBar < trendHistory
+    if clean
+        for offset = bar_index - ray.endBar to bar_index - ray.startBar
+            float wick = ray.side == 1 ? low[offset] : high[offset]
+            if (wick - trendLinePrice(ray, bar_index - offset)) * ray.side < -0.5 * syminfo.mintick
+                clean := false
+                break
+    clean
+
+trendLineIntact(TrendLine ray, int barsToCheck) =>
+    bool intact = not na(ray) and bar_index - ray.startBar < LEVEL_HISTORY
+    if intact
+        for offset = 0 to barsToCheck - 1
+            float projected = trendLinePrice(ray, bar_index - offset)
+            if (close[offset] - projected) * ray.side < 0
+                intact := false
+                break
+    intact
+
+outerTrend(array<SwingPivot> pivots, TrendLine active, int pivotBar, float price, int side) =>
+    TrendLine selected = active
+    while array.size(pivots) > 0 and bar_index - array.first(pivots).index >= trendHistory
+        array.shift(pivots)
+    for anchor in pivots
+        bool wider = na(selected) or anchor.index <= selected.startBar
+        if wider and pivotBar - anchor.index >= 8 and (price - anchor.price) * side > 0
+            TrendLine candidate = TrendLine.new(anchor.index, anchor.price, pivotBar, price, side)
+            if cleanAnchors(candidate) and trendLineIntact(candidate, bar_index - pivotBar)
+                selected := candidate
+                break
+    array.push(pivots, SwingPivot.new(pivotBar, price))
+    selected
+
+// A direction is available after at least 50 source candles.
+trend() =>
+    fast = ta.ema(close, 20)
+    slow = ta.ema(close, 50)
+    bar_index < 49 or na(slow) ? na : close > slow and fast > slow ? 1 : close < slow and fast < slow ? -1 : 0
+
+trendText(int direction) =>
+    na(direction) ? "Нет данных" : direction == 1 ? "Вверх" : direction == -1 ? "Вниз" : "Смешанный"
+
+trendColor(int direction) =>
+    na(direction) or direction == 0 ? NEUTRAL : direction == 1 ? SUPPORT : RESISTANCE
+
+trendRow(table panel, int row, string label, int direction) =>
+    table.cell(panel, 0, row, label, text_color = #E8EDF5, text_size = size.small, text_halign = text.align_left)
+    table.cell(panel, 1, row, trendText(direction), text_color = trendColor(direction), text_size = size.small, text_halign = text.align_left)
+
+// Higher-timeframe data becomes available at the beginning of the next source bar.
+confirmedHigherTrend(string symbol, string tf) =>
+    request.security(symbol, tf, trend()[1], lookahead = barmerge.lookahead_on, ignore_invalid_symbol = true)
+
+confirmedHigherContext(string tf) =>
+    request.security(syminfo.tickerid, tf, [trend()[1], ta.ema(close, 50)[1]], lookahead = barmerge.lookahead_on)
+
+float chartSeconds = timeframe.in_seconds()
+int chartClose = barstate.isconfirmed ? time_close : timenow
+
+confirmedBtcTrend(string tf) =>
+    float seconds = timeframe.in_seconds(tf)
+    int higher = confirmedHigherTrend(btcSymbol, tf)
+    [current, previous, sourceClose] = request.security(btcSymbol, tf, [trend(), trend()[1], time_close], ignore_invalid_symbol = true)
+    [directions, previousDirections, closingTimes] = request.security_lower_tf(btcSymbol, tf, [trend(), trend()[1], time_close], ignore_invalid_symbol = true, ignore_invalid_timeframe = true)
+    int direction = higher
+    if seconds == chartSeconds
+        direction := sourceClose <= chartClose ? current : previous
+    else if seconds < chartSeconds
+        // The first intrabar carries the last trend from before this chart bar.
+        direction := direction[1]
+        if not na(directions) and array.size(directions) > 0
+            direction := array.first(previousDirections)
+            for [i, intrabarClose] in closingTimes
+                if intrabarClose <= chartClose
+                    direction := array.get(directions, i)
+    direction
+
+var string[] timeframes = array.from("5", "15", "60", "240", "D", "W", "M")
+var string[] timeframeLabels = array.from("5m", "15m", "1H", "4H", "1D", "1W", "1M")
+var int firstHigher = na
+if barstate.isfirst
+    for [i, tf] in timeframes
+        if timeframe.in_seconds(tf) > chartSeconds
+            firstHigher := i
+            break
+
+bool hasFirst = not na(firstHigher)
+bool hasSecond = hasFirst and firstHigher + 1 < array.size(timeframes)
+int currentTrend = trend()
+int closedTrend = barstate.isconfirmed ? currentTrend : currentTrend[1]
+string firstLabel = hasFirst ? array.get(timeframeLabels, firstHigher) : ""
+string secondLabel = hasSecond ? array.get(timeframeLabels, firstHigher + 1) : ""
+[firstTrend, firstGuide] = confirmedHigherContext(hasFirst ? array.get(timeframes, firstHigher) : timeframe.period)
+[secondTrend, secondGuide] = confirmedHigherContext(hasSecond ? array.get(timeframes, firstHigher + 1) : timeframe.period)
+int btc1h = confirmedBtcTrend("60")
+int btc4h = confirmedBtcTrend("240")
+string chartLabel = timeframe.isminutes ? (timeframe.multiplier % 60 == 0 ? str.tostring(timeframe.multiplier / 60, "#") + "H" : timeframe.period + "m") : timeframe.period
+plot(showHigherGuides and hasFirst ? firstGuide : na, "EMA50 · старший ТФ 1", color = #5488D1, linewidth = 1, force_overlay = true)
+plot(showHigherGuides and hasSecond ? secondGuide : na, "EMA50 · старший ТФ 2", color = #A27FCE, linewidth = 1, force_overlay = true)
+
+float volumeAverage = ta.sma(volume, 20)
+float relativeVolume = volumeAverage[1] > 0 ? volume / volumeAverage[1] : na
+bool volumeSpike = barstate.isconfirmed and relativeVolume >= volumeThreshold
+float closedVolume = barstate.isconfirmed ? volume : volume[1]
+float closedRelativeVolume = barstate.isconfirmed ? relativeVolume : relativeVolume[1]
+plot(volume, "Объём", volumeSpike ? VOLUME_SPIKE : close >= open ? SUPPORT : RESISTANCE, style = plot.style_columns)
+plot(volumeAverage, "Средний объём · 20", color = #6687B4, linewidth = 2)
+plotshape(markVolumeSpikes and volumeSpike, "Аномальный объём", shape.diamond, location.abovebar, VOLUME_SPIKE, size = size.tiny, display = display.pane, force_overlay = true)
+
+var table dashboard = table.new(position.top_right, 2, 10, bgcolor = PANEL_BG, frame_color = #303B4C, frame_width = 1, force_overlay = true)
+if barstate.islast
+    table.cell(dashboard, 0, 0, syminfo.ticker, text_color = #E8EDF5, text_size = size.small, text_halign = text.align_left)
+    table.cell(dashboard, 1, 0, "Тренд", text_color = NEUTRAL, text_size = size.small, text_halign = text.align_left)
+    trendRow(dashboard, 1, "График · " + chartLabel, closedTrend)
+    int row = 2
+    if hasFirst and not compactView
+        trendRow(dashboard, row, "Старший · " + firstLabel, firstTrend)
+        row += 1
+    if hasSecond and not compactView
+        trendRow(dashboard, row, "Старший · " + secondLabel, secondTrend)
+        row += 1
+    trendRow(dashboard, row, "BTC · 1H", btc1h)
+    if not compactView
+        trendRow(dashboard, row + 1, "BTC · 4H", btc4h)
+    bool anomaly = closedRelativeVolume >= volumeThreshold
+    string volumeText = na(closedVolume) ? "Нет данных" : str.tostring(closedVolume, format.volume)
+    if not na(closedRelativeVolume)
+        volumeText += " · " + str.tostring(closedRelativeVolume, "0.00") + "×"
+    int volumeRow = row + (compactView ? 1 : 2)
+    table.cell(dashboard, 0, volumeRow, anomaly ? "Аномалия объёма" : "Объём · закр.", text_color = #E8EDF5, text_size = size.small)
+    table.cell(dashboard, 1, volumeRow, volumeText, text_color = anomaly ? VOLUME_SPIKE : NEUTRAL, text_size = size.small)
+
+var Level[] levels = array.new<Level>()
+var box[] supportZones = array.new<box>(levelCount)
+var box[] resistanceZones = array.new<box>(levelCount)
+// Fixed screen coordinates keep ranges legible at every candle spacing.
+var table legend = table.new(position.bottom_right, 2, levelCount + 4, bgcolor = PANEL_BG, frame_color = #303B4C, frame_width = 1, force_overlay = true)
+var OrderBlock[] demand = array.new<OrderBlock>()
+var OrderBlock[] supply = array.new<OrderBlock>()
+
+addLevel(float price, int side, float halfWidth) =>
+    int pivotBar = bar_index - SWING_WING
+    Level nearest = na
+    float distance = na
+    for zone in levels
+        float delta = math.abs(price - zone.price)
+        if zone.side == side and delta <= zone.halfWidth and (na(distance) or delta < distance)
+            nearest := zone
+            distance := delta
+    if na(nearest)
+        array.push(levels, Level.new(price, halfWidth, side, pivotBar, bar_index))
+    else if nearest.leftZone and pivotBar > nearest.born
+        nearest.confirmed := true
+    true
+
+drawClosestLevels(int side, float price, array<box> drawings, int column, color tint) =>
+    float minDistance = 0.0
+    for slot = 0 to levelCount - 1
+        Level best = na
+        float bestDistance = na
+        for candidate in levels
+            float distance = (candidate.price - price) * side
+            if candidate.side == side and distance > minDistance and (na(bestDistance) or distance < bestDistance)
+                best := candidate
+                bestDistance := distance
+        box drawing = array.get(drawings, slot)
+        string prices = "—"
+        if not na(best)
+            minDistance := bestDistance
+            int left = math.max(best.roleSince, bar_index - 100)
+            int right = bar_index + 8
+            float top = best.price + best.halfWidth
+            float bottom = best.price - best.halfWidth
+            prices := (best.reversed ? "Смена роли · " : best.confirmed ? "2× · " : "1× · ") + str.tostring(bottom, format.mintick) + "–" + str.tostring(top, format.mintick)
+            color border = color.new(tint, best.confirmed ? 22 : 55)
+            color fill = color.new(tint, best.confirmed ? 86 : 94)
+            string borderStyle = best.confirmed ? line.style_solid : line.style_dashed
+            if na(drawing)
+                drawing := box.new(left, top, right, bottom, border_color = border, border_style = borderStyle, bgcolor = fill, force_overlay = true)
+                array.set(drawings, slot, drawing)
+            else
+                box.set_lefttop(drawing, left, top)
+                box.set_rightbottom(drawing, right, bottom)
+                box.set_border_color(drawing, border)
+                box.set_border_style(drawing, borderStyle)
+                box.set_bgcolor(drawing, fill)
+        else if not na(drawing)
+            box.delete(drawing)
+            array.set(drawings, slot, na)
+
+        table.cell(legend, column, slot + 1, prices, text_color = color.white, text_size = size.small)
+
+blockRows(array<OrderBlock> blocks, int column, color tint) =>
+    for slot = 0 to BLOCKS_PER_SIDE - 1
+        string caption = slot == 0 ? "Нет блока" : ""
+        if slot < array.size(blocks)
+            OrderBlock b = array.get(blocks, array.size(blocks) - 1 - slot)
+            caption := (b.reacted ? "Реакция · " : not na(b.firstTouch) ? "Тест · " : "Свежий · ") + str.tostring(box.get_bottom(b.drawing), format.mintick) + "–" + str.tostring(box.get_top(b.drawing), format.mintick)
+        table.cell(legend, column, levelCount + 2 + slot, caption, text_color = tint, text_size = size.small)
+
+updateBlocks(array<OrderBlock> blocks, bool bullish, color tint) =>
+    bool reaction = false
+    if array.size(blocks) > 0
+        for i = array.size(blocks) - 1 to 0
+            OrderBlock block = array.get(blocks, i)
+            float top = box.get_top(block.drawing)
+            float bottom = box.get_bottom(block.drawing)
+            bool invalid = bullish ? close < bottom : close > top
+            if invalid or bar_index - box.get_left(block.drawing) >= LEVEL_HISTORY
+                array.remove(blocks, i)
+                box.delete(block.drawing)
+                continue
+            bool overlaps = low <= top and high >= bottom
+            if na(block.firstTouch) and overlaps
+                block.firstTouch := bar_index
+                box.set_bgcolor(block.drawing, color.new(tint, 88))
+                box.set_border_color(block.drawing, color.new(tint, 38))
+                box.set_border_style(block.drawing, line.style_dashed)
+            if not block.reacted and not na(block.firstTouch) and bar_index - block.firstTouch <= OB_RETEST_BARS
+                bool rejected = bullish ? close > top and close > open : close < bottom and close < open
+                if rejected
+                    block.reacted := true
+                    reaction := true
+    reaction
+
+drawBlocks(array<OrderBlock> blocks) =>
+    for block in blocks
+        box.set_right(block.drawing, bar_index + 6)
+
+addBlock(array<OrderBlock> blocks, bool bullish, color tint) =>
+    for i = 1 to 5
+        bool opposing = bullish ? close[i] < open[i] : close[i] > open[i]
+        if opposing
+            if not (bullish ? close > high[i] : close < low[i])
+                break
+            // Anchor the visible box at the break, when the source candle is known to qualify.
+            box drawing = box.new(bar_index, high[i], bar_index + 1, low[i], bgcolor = color.new(tint, 80), border_color = color.new(tint, 10), force_overlay = true)
+            array.push(blocks, OrderBlock.new(drawing))
+            if array.size(blocks) > BLOCKS_PER_SIDE
+                OrderBlock oldest = array.shift(blocks)
+                box.delete(oldest.drawing)
+            break
+
+updateGaps(array<box> gaps, bool bullish) =>
+    if array.size(gaps) > 0
+        for i = array.size(gaps) - 1 to 0
+            box gap = array.get(gaps, i)
+            float top = box.get_top(gap)
+            float bottom = box.get_bottom(gap)
+            bool filled = bullish ? low <= bottom : high >= top
+            if filled or bar_index - box.get_left(gap) >= LEVEL_HISTORY
+                array.remove(gaps, i)
+                box.delete(gap)
+                continue
+            if bullish and low < top
+                box.set_top(gap, low)
+            if not bullish and high > bottom
+                box.set_bottom(gap, high)
+            box.set_right(gap, bar_index + 1)
+
+addGap(array<box> gaps, float top, float bottom, color tint) =>
+    if array.size(gaps) == GAPS_PER_SIDE
+        box.delete(array.shift(gaps))
+    array.push(gaps, box.new(bar_index, top, bar_index + 1, bottom, border_color = color.new(tint, 26), border_style = line.style_dotted, bgcolor = color.new(tint, 91), force_overlay = true))
+
+float atr = ta.atr(14)
+float pivotHigh = ta.pivothigh(high, SWING_WING, SWING_WING)
+float pivotLow = ta.pivotlow(low, SWING_WING, SWING_WING)
+var float swingHigh = na
+var float swingLow = na
+var SwingPivot[] highPivots = array.new<SwingPivot>()
+var SwingPivot[] lowPivots = array.new<SwingPivot>()
+var TrendLine fallingTrendLine = na
+var TrendLine risingTrendLine = na
+var line trendDrawing = na
+var box[] bullGaps = array.new<box>()
+var box[] bearGaps = array.new<box>()
+var int structure = 0
+var string structureText = "—"
+var bool lowSwept = false
+var bool highSwept = false
+var line trendExtension = na
+var label firstAnchor = na
+var label secondAnchor = na
+var float closedPrice = na
+bool buyerReaction = false
+bool sellerReaction = false
+bool breakUp = false
+bool breakDown = false
+var TrendLine shownTrend = na
+var TrendLine brokenTrend = na
+var int brokenTrendBar = na
+var string lastRayBreak = "—"
+var TrendLine pendingRay = na
+var float pendingSwing = na
+var int pendingSince = na
+const int RAY_CONFIRM_BARS = 12
+bool rayBreakUp = false
+bool rayBreakDown = false
+bool bullishObReaction = false
+bool bearishObReaction = false
+
+if barstate.isconfirmed
+    closedPrice := close
+    if not na(pendingRay)
+        int direction = -pendingRay.side
+        float projected = trendLinePrice(pendingRay, bar_index)
+        if (close - projected) * direction <= 0 or bar_index - pendingSince > RAY_CONFIRM_BARS
+            lastRayBreak := "Не подтверждён"
+            pendingRay := na
+        else if (close - pendingSwing) * direction > 0
+            rayBreakUp := direction == 1
+            rayBreakDown := direction == -1
+            lastRayBreak := (rayBreakUp ? "Подтв. ↑ · " : "Подтв. ↓ · ") + str.tostring(pendingSwing, format.mintick)
+            pendingRay := na
+    if not na(shownTrend) and bar_index - shownTrend.startBar < LEVEL_HISTORY
+        float projected = trendLinePrice(shownTrend, bar_index)
+        if (close - projected) * shownTrend.side < 0
+            brokenTrend := shownTrend
+            brokenTrendBar := bar_index
+            // Freeze the swing known at the crossing. A later pivot cannot move the threshold.
+            float controlSwing = shownTrend.side == -1 ? swingHigh : swingLow
+            if na(controlSwing)
+                controlSwing := shownTrend.endPrice
+            pendingRay := shownTrend
+            pendingSwing := controlSwing
+            pendingSince := bar_index
+            lastRayBreak := "Ждём · " + str.tostring(controlSwing, format.mintick)
+    if not trendLineIntact(fallingTrendLine, 1)
+        fallingTrendLine := na
+    if not trendLineIntact(risingTrendLine, 1)
+        risingTrendLine := na
+
+    if array.size(levels) > 0
+        for i = array.size(levels) - 1 to 0
+            Level level = array.get(levels, i)
+            if level.confirmed and bar_index - level.born < LEVEL_HISTORY
+                float upper = level.price + level.halfWidth
+                float lower = level.price - level.halfWidth
+                if level.side == -1 and low[1] > upper and low <= upper and close > upper and close > open
+                    buyerReaction := true
+                if level.side == 1 and high[1] < lower and high >= lower and close < lower and close < open
+                    sellerReaction := true
+            bool crossed = (close - level.price) * level.side > level.halfWidth
+            if bar_index - level.born >= LEVEL_HISTORY or (crossed and (level.reversed or not level.confirmed))
+                array.remove(levels, i)
+                continue
+            if crossed
+                level.side := -level.side
+                level.roleSince := bar_index
+                level.reversed := true
+            // The separator must precede the pivot being confirmed today.
+            if bar_index - SWING_WING - 1 > level.born
+                bool separated = level.side == -1 ? low[SWING_WING + 1] > level.price + level.halfWidth : high[SWING_WING + 1] < level.price - level.halfWidth
+                level.leftZone := level.leftZone or separated
+
+    // Test only levels known before this candle. A sweep fires once per swing.
+    bool sweepLow = not lowSwept and not na(swingLow) and low < swingLow and close > swingLow and close > open
+    bool sweepHigh = not highSwept and not na(swingHigh) and high > swingHigh and close < swingHigh and close < open
+    lowSwept := lowSwept or sweepLow
+    highSwept := highSwept or sweepHigh
+    buyerReaction := buyerReaction or sweepLow
+    sellerReaction := sellerReaction or sweepHigh
+    bullishObReaction := updateBlocks(demand, true, DEMAND)
+    bearishObReaction := updateBlocks(supply, false, SUPPLY)
+
+    if showGaps
+        updateGaps(bullGaps, true)
+        updateGaps(bearGaps, false)
+        float middleBody = close[1] - open[1]
+        if low > high[2] and low - high[2] >= 0.25 * atr and middleBody >= 0.6 * atr[2]
+            addGap(bullGaps, low, high[2], SUPPORT)
+        if high < low[2] and low[2] - high >= 0.25 * atr and -middleBody >= 0.6 * atr[2]
+            addGap(bearGaps, low[2], high, RESISTANCE)
+
+    breakUp := not na(swingHigh) and close > swingHigh
+    breakDown := not na(swingLow) and close < swingLow
+    if breakUp
+        structureText := structure == -1 ? "CHoCH ↑" : "BOS ↑"
+        structure := 1
+        swingHigh := na
+        if close - open >= 0.8 * atr[1]
+            addBlock(demand, true, DEMAND)
+    if breakDown
+        structureText := structure == 1 ? "CHoCH ↓" : "BOS ↓"
+        structure := -1
+        swingLow := na
+        if open - close >= 0.8 * atr[1]
+            addBlock(supply, false, SUPPLY)
+
+    float halfWidth = math.max(2 * syminfo.mintick, nz(0.10 * atr))
+    if not na(pivotHigh)
+        int pivotBar = bar_index - SWING_WING
+        fallingTrendLine := outerTrend(highPivots, fallingTrendLine, pivotBar, pivotHigh, -1)
+        highSwept := false
+        swingHigh := pivotHigh
+        addLevel(pivotHigh, 1, halfWidth)
+    if not na(pivotLow)
+        int pivotBar = bar_index - SWING_WING
+        risingTrendLine := outerTrend(lowPivots, risingTrendLine, pivotBar, pivotLow, 1)
+        lowSwept := false
+        swingLow := pivotLow
+        addLevel(pivotLow, -1, halfWidth)
+
+plotshape(showReactions and buyerReaction, "Реакция покупателей", shape.circle, location.belowbar, SUPPORT, size = size.tiny, display = display.pane, force_overlay = true)
+plotshape(showReactions and sellerReaction, "Реакция продавцов", shape.circle, location.abovebar, RESISTANCE, size = size.tiny, display = display.pane, force_overlay = true)
+
+plotshape(bullishObReaction ? close : na, "Подтверждённая реакция бычьего OB", shape.circle, location.absolute, DEMAND, size = size.small, display = display.pane, force_overlay = true)
+plotshape(bearishObReaction ? close : na, "Подтверждённая реакция медвежьего OB", shape.circle, location.absolute, SUPPLY, size = size.small, display = display.pane, force_overlay = true)
+
+TrendLine activeTrendLine = risingTrendLine
+int linePreference = nz(closedTrend)
+if na(activeTrendLine) or (not na(fallingTrendLine) and (linePreference == -1 or (linePreference == 0 and fallingTrendLine.endBar > risingTrendLine.endBar)))
+    activeTrendLine := fallingTrendLine
+
+if barstate.isconfirmed
+    shownTrend := activeTrendLine
+
+bool showBrokenTrend = na(activeTrendLine) and not na(brokenTrend) and bar_index - brokenTrend.startBar < LEVEL_HISTORY
+TrendLine displayedTrend = showBrokenTrend ? brokenTrend : activeTrendLine
+
+plotshape(rayBreakUp, "Подтверждённый пробой нисходящей линии", shape.labelup, location.belowbar, SUPPORT, text = "Пробой ↑", textcolor = color.white, size = size.tiny, display = display.pane, force_overlay = true)
+plotshape(rayBreakDown, "Подтверждённый пробой восходящей линии", shape.labeldown, location.abovebar, RESISTANCE, text = "Пробой ↓", textcolor = color.white, size = size.tiny, display = display.pane, force_overlay = true)
+
+int visibleStartBar = ta.valuewhen(time == chart.left_visible_bar_time, bar_index, 0)
+var float visibleHigh = na
+var float visibleLow = na
+if time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
+    visibleHigh := math.max(nz(visibleHigh, high), high)
+    visibleLow := math.min(nz(visibleLow, low), low)
+
+if barstate.islast and not na(closedPrice)
+    table.cell(legend, 0, 0, "Поддержка ↓", text_color = SUPPORT)
+    table.cell(legend, 1, 0, "Сопротивление ↑", text_color = RESISTANCE)
+    drawClosestLevels(-1, closedPrice, supportZones, 0, SUPPORT)
+    drawClosestLevels(1, closedPrice, resistanceZones, 1, RESISTANCE)
+    if not compactView
+        table.cell(legend, 0, levelCount + 1, "Бычий OB", text_color = DEMAND)
+        table.cell(legend, 1, levelCount + 1, "Медвежий OB", text_color = SUPPLY)
+        blockRows(demand, 0, #9BCCFF)
+        blockRows(supply, 1, #D9BBFE)
+    drawBlocks(demand)
+    drawBlocks(supply)
+    int closedOffset = barstate.isconfirmed ? 0 : 1
+    int guideEnd = bar_index - closedOffset
+    string trendCaption = "Трендовая · " + chartLabel
+    color trendTint = trendColor(closedTrend)
+    if not na(trendDrawing)
+        line.delete(trendDrawing)
+        line.delete(trendExtension)
+        label.delete(firstAnchor)
+        label.delete(secondAnchor)
+        trendDrawing := na
+    if not na(displayedTrend)
+        TrendLine ray = displayedTrend
+        trendTint := showBrokenTrend ? NEUTRAL : ray.side == 1 ? SUPPORT : RESISTANCE
+        float slope = (ray.endPrice - ray.startPrice) / (ray.endBar - ray.startBar)
+        float padding = nz(visibleHigh - visibleLow) * 0.05
+        float boundary = ray.side == -1 ? visibleHigh + padding : visibleLow - padding
+        int priceEntryBar = na(boundary) ? ray.startBar : ray.startBar + int(math.ceil((boundary - ray.startPrice) / slope))
+        int visibleAnchor = math.min(ray.endBar, math.max(ray.startBar, nz(visibleStartBar, ray.startBar), priceEntryBar))
+        trendDrawing := line.new(visibleAnchor, trendLinePrice(ray, visibleAnchor), ray.endBar, ray.endPrice, color = trendTint, width = 2, force_overlay = true)
+        int rayEnd = showBrokenTrend ? brokenTrendBar : guideEnd
+        if not showBrokenTrend and not na(atr)
+            float priceBudget = math.max(atr * 3, 2 * syminfo.mintick)
+            for ahead = 1 to PROJECTION_BARS
+                if math.abs(trendLinePrice(ray, guideEnd + ahead) - closedPrice) > priceBudget
+                    break
+                rayEnd := guideEnd + ahead
+        trendCaption := showBrokenTrend ? "Пересечена" : (ray.side == 1 ? "↑ · " : "↓ · ") + str.tostring(trendLinePrice(ray, guideEnd), format.mintick)
+        trendExtension := line.new(ray.endBar, ray.endPrice, rayEnd, trendLinePrice(ray, rayEnd), color = trendTint, style = line.style_dashed, force_overlay = true)
+        firstAnchor := visibleAnchor == ray.startBar ? label.new(ray.startBar, ray.startPrice, "•", textcolor = trendTint, style = label.style_none, size = size.tiny, force_overlay = true) : na
+        secondAnchor := label.new(ray.endBar, ray.endPrice, "•", textcolor = trendTint, style = label.style_none, size = size.tiny, force_overlay = true)
+    else
+        trendCaption := "Ждём две опоры"
+        trendTint := NEUTRAL
+    int lineRow = compactView ? 4 : 7
+    table.cell(dashboard, 0, lineRow, "Линия", text_color = color.white, text_size = size.small)
+    table.cell(dashboard, 1, lineRow, trendCaption, text_color = trendTint, text_size = size.small)
+    table.cell(dashboard, 0, lineRow + 1, "Структура", text_color = color.white, text_size = size.small)
+    table.cell(dashboard, 1, lineRow + 1, structureText, text_color = trendColor(structure), text_size = size.small)
+
+    table.cell(dashboard, 0, lineRow + 2, "Пробой линии", text_color = color.white, text_size = size.small)
+    table.cell(dashboard, 1, lineRow + 2, lastRayBreak, text_color = NEUTRAL, text_size = size.small)
+
+// Numeric values for the Data Window and remote comparison with source candles.
+plot(not na(activeTrendLine) ? trendLinePrice(activeTrendLine, bar_index) : na, "Трендовая · цена", display = display.data_window)
+plot(closedRelativeVolume, "Объём к среднему · ×", display = display.data_window)
+plot(closedTrend, "Тренд · текущий", display = display.data_window)
+plot(hasFirst ? firstTrend : na, "Тренд · старший 1", display = display.data_window)
+plot(hasSecond ? secondTrend : na, "Тренд · старший 2", display = display.data_window)
+plot(btc1h, "BTC · 1H", display = display.data_window)
+plot(btc4h, "BTC · 4H", display = display.data_window)
+plot(barstate.isconfirmed ? pivotHigh : na, "Подтверждённый максимум", display = display.data_window)
+plot(barstate.isconfirmed ? pivotLow : na, "Подтверждённый минимум", display = display.data_window)
+plot(breakUp ? 1 : breakDown ? -1 : 0, "Пробой структуры", display = display.data_window)
+plot(array.size(demand), "Активные OB спроса", display = display.data_window)
+plot(array.size(supply), "Активные OB предложения", display = display.data_window)
