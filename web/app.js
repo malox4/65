@@ -351,7 +351,7 @@ function currentSignal() {
 
 function refreshDrawings() {
   const coin = currentSignal();
-  const strong = coin?.strong.find((item) => ["active", "open"].includes(item.outcome.status)) || null;
+  const strong = coin?.strong.find((item) => item.paperEligible && item.outcome.status === "active") || null;
   const watch = coin && !strong ? pickWatch(coin.watch) : null;
   const map = coin?.map?.ok ? coin.map : null;
   candleSeries.setMarkers(coin ? signalMarkers(coin, map) : []);
@@ -1411,10 +1411,10 @@ function renderStatus(paper) {
   const hero = document.createElement("div");
   hero.className = `hero ${paper?.paused ? "warn" : "ok"}`;
   const mix = paper?.summary?.mix;
-  const title = paper?.paused ? "Бот на паузе" : "Набор статистики · 10–20 сделок/день";
+  const title = paper?.paused ? "Бот на паузе" : "Бумажный тест · подтверждённые сигналы";
   const why = paper?.paused
     ? "Новых входов нет. Разметка и исследование на месте."
-    : "Микс A+B+C + V-паттерны + watch/SMC. Риск ~2% на сделку, холд до 3ч, скан каждые 2 мин. Бумага — без заявок на Binance. Это для анализа, не обещание плюса.";
+    : "Входы только по подтверждённым A+B+C, без минимума сделок. Watch и сценарии SMC не открывают позиции. Только бумага, без заявок на Binance.";
   hero.innerHTML = `<em>${paper?.paused ? "Статус" : "Статус"}</em><strong>${title}</strong><p>${why}</p>`;
   const tiles = document.createElement("div");
   tiles.className = "tiles";
@@ -1424,7 +1424,7 @@ function renderStatus(paper) {
       tile("Счёт", `${money(paper.equity)} USDT`, toneOf(total), `${signedMoney(total)} от ${money(paper.start)}`),
       tile("Сделок по миксу", mix ? String(mix.n) : "0", "", mix ? `цель ${mix.target} · стоп ${mix.stop} · время ${mix.time}` : ""),
       tile("Итог микса", mix ? `${signedMoney(mix.pnl)} USDT` : "—", mix ? toneOf(mix.pnl) : ""),
-      tile("Что дальше", "ждём решения", "warn", "запуск только после вашего «да»"),
+      tile("Серия", "confirmed-v2", "", "отдельно от старого журнала"),
     );
   }
   hero.append(tiles);

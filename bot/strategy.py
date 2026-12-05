@@ -15,6 +15,7 @@ from bot import history
 from bot.research.indicators import Series, is_finite
 from bot.research.patterns import MAX_RISK_ATR, MAX_RISK_PCT, MIN_RISK_ATR, MIN_RISK_PCT, Market, detect
 from bot.smc_map import build as build_smc_map
+from bot.signal_quality import confirmed
 
 ROOT = Path(__file__).resolve().parent.parent
 STATS_PATH = ROOT / "data" / "research" / "strategy_stats.json"
@@ -125,7 +126,7 @@ def _outcome(s: Series, start: int, side: int, entry: float, stop: float, target
         if hit_target:
             return {"status": "target", "time": int(s.time[bar]), "r": TARGET_R}
     if end - start >= HOLD_HOURS * 4:
-        drift = (s.close[end - 1] - entry) / (entry - stop)
+        drift = side * (s.close[end - 1] - entry) / abs(entry - stop)
         return {"status": "time", "time": int(s.time[end - 1]), "r": round(float(drift), 2)}
     return {"status": "open", "time": None, "r": None}
 
@@ -210,6 +211,7 @@ def analyze(symbol: str, links: dict | None = None, stats: dict | None = None, b
             "riskPct": round(signal["risk_pct"] * 100, 2),
             "atrRank": round(signal["atr_rank"], 2),
             "volume": not core,
+            "paperEligible": confirmed(signal),
             "stats": _stat_for(stats, info["letter"], symbol, label) if core else None,
         }
         start = signal["i"] + 1
