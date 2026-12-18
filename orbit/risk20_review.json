@@ -1,0 +1,62 @@
+{
+  "total_score": 54,
+  "quality_score": 54,
+  "decision": "VALIDATION_REQUIRED",
+  "blocking_reasons": [
+    "short_test_period"
+  ],
+  "verdict": "Refine",
+  "dimensions": [
+    {
+      "name": "Sample Size",
+      "score": 14,
+      "max_score": 20
+    },
+    {
+      "name": "Expectancy",
+      "score": 6,
+      "max_score": 20
+    },
+    {
+      "name": "Risk Management",
+      "score": 14,
+      "max_score": 20
+    },
+    {
+      "name": "Robustness",
+      "score": 0,
+      "max_score": 20
+    },
+    {
+      "name": "Execution Realism",
+      "score": 20,
+      "max_score": 20
+    }
+  ],
+  "red_flags": [
+    {
+      "id": "over_optimized",
+      "severity": "medium",
+      "message": "12 parameters suggests over-optimization / curve-fitting risk."
+    },
+    {
+      "id": "short_test_period",
+      "severity": "medium",
+      "message": "Only 0 years tested — may miss regime changes (minimum 5 recommended)."
+    }
+  ],
+  "profit_factor": 1.6126421260941508,
+  "profit_factor_status": "FINITE",
+  "expectancy": 0.10979272678787882,
+  "inputs": {
+    "total_trades": 99,
+    "win_rate": 68.68686868686868,
+    "avg_win_pct": 0.42075665847058835,
+    "avg_loss_pct": 0.5723217039999999,
+    "max_drawdown_pct": 3.3911224231018777,
+    "years_tested": 0,
+    "num_parameters": 12,
+    "slippage_tested": true,
+    "max_acceptable_drawdown_pct": 50
+  }
+}
