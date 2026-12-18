@@ -95,9 +95,6 @@ def run(s):
                     if k-start in [14,59]:
                         net=10000*(side*(out/p-1)+carry)-6*(1+out/p)
                         result.append((s,rule,n,k-start+1,idx[start]+pd.Timedelta(hours=5),side,vote,net,100*(h[start:last+1].max()/l[start:last+1].min()-1)))
-                    if done and k-start>=14:
-                        if k-start<59:result.append((*result[-1][:3],60,*result[-1][4:]))
-                        break
     if files:assert any(r[1]=="unwind" for r in result)
     return result
 if __name__=='__main__':
