@@ -119,6 +119,8 @@ def action(st, req, db):
 
 
 def process(req):
+    if req['op']=='comparison':
+        return json.loads((ROOT/'comparison.json').read_text(encoding='utf-8'))
     with sqlite3.connect(DB,timeout=30) as db:
         db.execute('begin immediate')
         db.execute('create table if not exists raw(digest text primary key,source text,body text)')
