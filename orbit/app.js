@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s)
 const dialog=$('dialog')
 let key=location.hash.slice(1)||sessionStorage.keyOrbit||''
 history.replaceState(null,'',location.pathname+location.search)
-const pages=['Обзор','Поток данных','Агенты','Мировые события','Time Machine','Trade Lab','ULTRON','Исполнение','Исследования','Портфель','Управление']
+const pages=['Обзор','Поток данных','Агенты','Мировые события','Time Machine','Trade Lab','ULTRON','Исполнение','Исследования','Портфель','Управление','TradingView']
 const strategies=['Импульс','Возврат к среднему','Пробой','Волатильность']
 const fmt=x=>Number(x).toLocaleString('ru',{minimumFractionDigits:2,maximumFractionDigits:4})
 const money=x=>x==null?'—':`<${x<0?'em':'i'}>${x>0?'+':''}${fmt(x)} $</${x<0?'em':'i'}>`
@@ -74,6 +74,21 @@ function barriers(fan,s){
  }
  return card('Первое касание за 60 шагов · 40 видимых путей',rows({'Сначала TP':hits[0],'Сначала SL':hits[1],'Тайм-аут':hits[2]})+'<p>Расстояния от последней цены заданы в Trade Lab. Это отдельный расчёт по траекториям.</p>')
 }
+let report
+function comparison(){
+ if(!report)return card('TradingView · M15','Загрузите сохранённый отчёт по BTCUSDT и ETHUSDT. '+button('comparison','Показать результаты'))
+ const parts=['BTC','ETH'].map(symbol=>{
+  const a=report[symbol]
+  return card(symbol+'USDT · '+a.start+' — '+a.end+' UTC',
+   '<p>ORBIT отметил покупку на '+a.any_long+' из '+a.bars+' свечей. Совпадение означает покупку на той же свече. Конфликт означает продажу при покупке ORBIT.</p>'+
+   table(['Индикатор','Long','Short','Совпало','Конфликт','До затрат, R','После, R','Только совпадения, R','Просадка, R'],
+    a.rows.map(x=>[esc(x.name),x.long,x.short,x.match,x.conflict,fmt(x.gross),fmt(x.net),fmt(x.matched_net),fmt(x.dd)]))+
+   '<details><summary>Сигналы Signal Mix PRO и причины</summary>'+
+   table(['Открытие UTC','Сторона','Основание','Вход','ORBIT','До затрат, R'],a.pro.map(x=>[esc(x.time),x.side===1?'BUY':'SELL',esc(x.why),fmt(x.entry),x.orbit.map(i=>strategies[i]).join(', ')||'—',x.gross==null?'—':fmt(x.gross)]))+'</details>')
+ })
+ return card('Сравнение TradingView · исторический расчёт','<p>Перенос правил Pine на Python. Затраты за вход и выход вместе '+fmt(report.bps/100)+'%. 1R равен начальному риску сделки. Столбец совпадений использует выходы индикатора. Результаты не являются доходностью счёта.</p>')+parts.join('')
+}
+
 function render(){
  const {s,decision:d,data:a,orders,active,runs,models,paused}=state
  const {prices:p,source:src,fan}=a
@@ -121,6 +136,12 @@ function render(){
  }
  if(page===9)html=stats({'TP · A':money(d.win),'SL · B':money(d.loss),'Входы':paused?'Пауза':'DEMO','LIVE':'—'})+card('Реестр сценариев','<p>Альтернативные исходы не суммируются. Нажмите на запись для просмотра расчёта.</p>'+ (orders.map(o=>`<details><summary>${date(o.start)} · ${o.kind} · ${money(o.net)}</summary>${rows({'Вероятность':o.s.prob+'%','Ожидание':money(o.decision.ev),'Объём':o.s.qty,'Цена выхода':o.exit||'—'})}${Object.entries(o.decision.checks).map(([k,v])=>row(k,yes(v))).join('')}</details>`).join('')||'Реестр пуст')+links(7))+log()
  if(page===10)html=summary()+grid(card('Удалённое управление','<p>Подключён общий сервер. Изменение паузы требует подтверждения и действует на всех устройствах. Обновление каждые 3 секунды.</p>'+tools(button('pause',paused?'Возобновить':'Пауза стратегий'),button('notify','Включить уведомления'),button('logout','Выйти'))+links(6,9)),log())
+ if(page===11){
+  $('#crumb').textContent='ORBIT   /   BTC + ETH   /   M15'
+  $('#notice').textContent='Историческая проверка · параметры текущего демо не применяются'
+  html=comparison()
+ }
+ if(page===8)html=links(11)+html
  if(page===4)html+=barriers(fan,s)
  $('article').innerHTML=guide()+html
 }
@@ -129,13 +150,15 @@ function fields(s,keys){
  return '<form id="settings"><div class="fields">'+keys.map(k=>`<label>${titles[k]}<input name="${k}" ${k==='allowed'?'type="checkbox" '+(s[k]?'checked':''):'required type="number" min="0" step="any" value="'+s[k]+'"'}></label>`).join('')+'</div><button class="primary">Сохранить и пересчитать</button></form>'
 }
 async function api(op,extra={},poll=false){
- if(busy)return
+ if(busy&&poll)return
+ while(busy)await new Promise(resolve=>setTimeout(resolve,30))
  busy=true
  try{
  const res=await fetch('/api',{method:'POST',headers:{Authorization:'Bearer '+key},body:JSON.stringify({op,rev:state?.rev,...extra})})
  const result=await res.json()
  if(res.status===403){dialog.showModal();dialog.querySelector('p').textContent=result.error;return}
  if(!res.ok)throw Error(result.error)
+ if(op==='comparison'){report=result;render();return}
  if(op==='raw'){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify(result)]))
@@ -164,7 +187,7 @@ document.addEventListener('click',async event=>{
   return go(chapter<0?page:chapters[chapter][0])
  }
  if(op.startsWith('go')){chapter=-1;return go(+op.slice(2))}
- if(op==='logout'){sessionStorage.clear();location.reload();return}
+ if(op==='logout'){sessionStorage.removeItem('keyOrbit');sessionStorage.removeItem('alerts');location.reload();return}
  if(op==='notify'){
  if(!('Notification' in window))return alert('Браузер не поддерживает уведомления')
  const ok=await Notification.requestPermission()==='granted'
