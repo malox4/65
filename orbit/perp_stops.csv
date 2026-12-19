@@ -1,0 +1,19 @@
+coin,utc,part,bar,target_later,close_recovered,net,wider_exit,wider_net
+ICP,2026-08-10 18:00:00+00:00,train,2,False,True,-2.60147,stop,-3.124003
+DOGE,2026-08-11 15:00:00+00:00,train,6,False,False,-2.039702,stop,-2.311373
+VIRTUAL,2026-08-12 15:00:00+00:00,train,1,False,False,-2.250585,stop,-2.967375
+ETC,2026-09-05 08:00:00+00:00,train,12,False,False,-1.62796,time,-1.199231
+TAO,2026-09-05 08:00:00+00:00,train,3,False,True,-2.169234,stop,-2.887801
+ALGO,2026-09-08 02:00:00+00:00,train,1,True,True,-1.985979,tp,1.300782
+VET,2026-09-08 17:00:00+00:00,train,8,False,False,-2.322162,time,-0.652549
+PYTH,2026-09-09 17:00:00+00:00,train,1,True,True,-1.719115,tp,1.0873
+TRX,2026-09-20 03:00:00+00:00,train,5,False,False,-0.74743,stop,-0.8763
+BNB,2026-09-21 02:00:00+00:00,train,8,False,False,-1.655609,stop,-2.086076
+POL,2026-09-26 05:00:00+00:00,train,7,True,True,-2.001644,tp,1.313313
+PYTH,2026-09-26 13:00:00+00:00,train,1,True,True,-2.557886,tp,1.758305
+JASMY,2026-10-12 20:00:00+00:00,val,1,True,True,-2.773595,stop,-3.624794
+币安人生,2026-10-22 09:00:00+00:00,val,2,True,True,-1.739351,stop,-2.210054
+TRX,2026-10-29 21:00:00+00:00,val,1,False,False,-2.277842,stop,-2.428065
+GRAM,2026-11-10 23:00:00+00:00,val,10,False,False,-2.708373,stop,-3.87372
+PYTH,2026-11-19 05:00:00+00:00,val,2,False,False,-2.068983,stop,-3.037341
+RENDER,2026-11-27 20:00:00+00:00,val,1,True,True,-1.300189,tp,0.752151
