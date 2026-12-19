@@ -1,0 +1,143 @@
+coin,t,group,gate,why,mean_sim_pct,net_pct,status
+ETC,2026-06-24 06:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.10675325763986424,0.7404896921286587,TP
+SEI,2026-06-24 13:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.33093066707397367,1.0327539861189439,SL
+SEI,2026-06-25 11:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.19264502445104373,1.5098866563626956,TP
+ARB,2026-06-26 19:00:00+00:00,check,RESEARCH_PASS,,0.2923289445526204,-2.0805564439626067,SL
+AERO,2026-06-28 15:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.03617159174986127,2.1638208058532493,TP
+POL,2026-06-29 04:00:00+00:00,check,RESEARCH_PASS,,0.049815447274470785,2.734041631973354,TP
+PYTH,2026-06-29 05:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.46897582424992623,-2.898061420888749,SL
+WLFI,2026-06-29 05:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.23973480931501384,-1.9070396430410153,SL
+PYTH,2026-06-29 12:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.1284236696949626,-2.6984674685620558,SL
+ZRO,2026-07-01 06:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.26360776558074556,0.4549331057401897,SL
+JUP,2026-07-05 10:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.27135120157153625,-2.882069594017085,SL
+AAVE,2026-07-06 09:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2748398357901899,-2.249168220029003,SL
+PENDLE,2026-07-07 14:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.06180777857237471,-2.7280157194025723,SL
+ETC,2026-07-13 10:00:00+00:00,check,BLOCK,modeled mean net return not positive,-0.07835896350896679,0.8405518872513885,SL
+LDO,2026-07-14 07:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2783337624202229,1.1477666794126695,TP
+XLM,2026-07-16 15:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.09226585897595825,-0.15222114273711437,TP
+PENGU,2026-07-16 16:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.39393906328708367,0.3009077191867872,TP
+DASH,2026-07-17 17:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.012376185726184017,-1.2815961457477831,SL
+PYTH,2026-07-20 06:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.34856328470134534,-1.1165295959595767,SL
+ICP,2026-07-20 14:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.11862253724097889,-1.1826440233100266,SL
+ENA,2026-07-22 15:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1181096364377914,-2.4894746971583848,SL
+WLD,2026-07-22 15:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1508539087898446,-0.825176231011011,SL
+APT,2026-07-25 16:00:00+00:00,check,RESEARCH_PASS,,0.038161675097710415,-0.07936475409836094,TP
+DOGE,2026-07-25 19:00:00+00:00,check,RESEARCH_PASS,,0.207757292672675,-0.43379646139076283,SL
+FET,2026-07-25 20:00:00+00:00,check,BLOCK,modeled mean net return not positive,-0.0118264319961923,-1.2858808456118043,SL
+DASH,2026-07-26 00:00:00+00:00,check,RESEARCH_PASS,,0.021249328616484476,0.024984366676932403,TP
+TAO,2026-07-28 23:00:00+00:00,check,RESEARCH_PASS,,0.020859881471661897,-2.4559846965158627,SL
+SKY,2026-07-29 03:00:00+00:00,check,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1330065901865872,-1.3927640000000086,SL
+WLFI,2026-07-29 17:00:00+00:00,check,BLOCK,fewer than two aligned closed timeframes,0.05213065204588397,-2.318112997444328,SL
+DOT,2026-07-29 20:00:00+00:00,check,RESEARCH_PASS,,0.36240999501468113,-2.4509889298407206,SL
+TRUMP,2026-08-07 04:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.05654752865236207,0.9762433855218734,TP
+HBAR,2026-08-09 06:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.11000480951196487,0.23843206443224146,TP
+ICP,2026-08-10 18:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.09703059601745603,-2.1276594266256676,SL
+DOGE,2026-08-11 15:00:00+00:00,train,RESEARCH_PASS,,0.01576007126356611,-2.039701869559014,SL
+INJ,2026-08-12 02:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.14220499386624744,1.383279437325018,TP
+AAVE,2026-08-12 05:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.25348321316713385,-0.7189265807134814,SL
+VIRTUAL,2026-08-12 15:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.014589163988584447,-2.2505846976336352,SL
+XLM,2026-08-13 05:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.19564688987101989,0.4643744031747878,SL
+HBAR,2026-08-13 16:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.10242585853455531,1.337333433689607,SL
+LINK,2026-08-13 16:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1429955215264555,-0.6694453706245839,SL
+LINK,2026-08-13 23:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.14765955338609174,-0.02484930486426715,TP
+FET,2026-08-14 10:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.06788795484437626,0.6988747612049974,TP
+LDO,2026-08-14 12:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.33595212744705844,3.2753501411491186,TP
+ALGO,2026-08-14 18:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.14556064343216418,0.7921647463995086,TP
+ASTER,2026-08-15 01:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.13317962270807907,0.11859515365448173,TP
+LDO,2026-08-15 09:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2140484554458861,0.2517292961004604,SL
+ICP,2026-08-23 13:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4578300420246319,0.30177513558613994,TP
+ICP,2026-08-29 08:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.19299421474180012,-0.5982120940695345,SL
+AAVE,2026-08-30 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3589457647298967,-0.594399485251924,SL
+CAKE,2026-09-01 09:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.6946211637120172,2.720844696156326,TP
+TIA,2026-09-01 15:00:00+00:00,train,BLOCK,fewer than two aligned closed timeframes,0.04966118823087095,-0.3842596087949744,SL
+XPL,2026-09-01 17:00:00+00:00,train,RESEARCH_PASS,,0.18684573263523085,-2.552688679245292,SL
+LTC,2026-09-01 23:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.0449198463413033,0.7167611733023428,TP
+MORPHO,2026-09-02 02:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.42080472703142546,-1.8177285934074483,SL
+AR,2026-09-02 06:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.47956165142490703,2.643849480968856,TP
+PYTH,2026-09-02 07:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3166509596809353,1.7139260524876954,TP
+QNT,2026-09-02 08:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.31478475048389404,2.3112128401822796,TP
+ETC,2026-09-05 08:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.10787081502203866,-0.27044148739931534,SL
+TAO,2026-09-05 08:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.19630231312289673,-2.055028131121568,SL
+NEAR,2026-09-05 13:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3152543239851964,0.7768193475336239,SL
+VIRTUAL,2026-09-05 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.11824104898890378,0.17867981287315496,TP
+SOL,2026-09-05 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.22646865956869122,-0.7583474180879078,SL
+FIL,2026-09-05 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.19352403707852142,-0.9261327228483561,SL
+SEI,2026-09-05 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1662843580661385,-0.5173283814668704,SL
+ALGO,2026-09-05 15:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.19581944889747852,-0.4419539025668227,SL
+BCH,2026-09-05 19:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.05831047332118685,-0.1018010998912254,SL
+STX,2026-09-05 20:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.23975017385223538,-0.39705984455959503,SL
+LDO,2026-09-05 23:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.46843213146995444,0.5611302211302173,SL
+PENGU,2026-09-06 03:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.5072855541232372,-2.591182266009846,SL
+PYTH,2026-09-06 05:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.29211598481873335,2.128328952090446,TP
+SEI,2026-09-07 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.22585483876275533,2.3392105606913227,TP
+PENGU,2026-09-07 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2732693369716709,4.928543114249922,TP
+ALGO,2026-09-08 02:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3178044379952881,-1.9859789700451502,SL
+VET,2026-09-08 12:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.5756369205035243,2.950196704559964,TP
+ATOM,2026-09-08 18:00:00+00:00,train,BLOCK,fewer than two aligned closed timeframes,0.015252306586276956,-0.1846031749999931,SL
+PYTH,2026-09-09 17:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.22791421214006105,-1.7191149856938548,SL
+WLFI,2026-09-10 01:00:00+00:00,train,BLOCK,modeled mean net return not positive,-0.13643235958593575,-1.361275535714297,SL
+RUNE,2026-09-10 12:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.05108190400580551,1.0708298865707944,SL
+AERO,2026-09-11 18:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.34387054753966256,5.10447667718366,TP
+TRX,2026-09-12 07:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.20807630351298884,-0.5736496734717943,SL
+NEO,2026-09-13 05:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4468581240819977,2.20585782731622,TP
+CRV,2026-09-13 15:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2817377749556254,1.4467619453924763,TP
+TRX,2026-09-20 03:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2598383703360399,-0.7428517879270523,SL
+TRX,2026-09-20 15:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.12214077977387237,0.0354456685826833,SL
+BNB,2026-09-21 02:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3592996114958865,0.5436369593736546,TP
+CFX,2026-09-23 12:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4787753960716495,1.8772738900054864,TP
+CAKE,2026-09-24 13:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4011132904803794,-1.3990404515522092,SL
+VIRTUAL,2026-09-24 17:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.1167733426866879,0.0840348103819212,SL
+ATOM,2026-09-25 14:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.23679056335913565,1.4747800989960913,TP
+CRV,2026-09-26 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.5266169219715627,1.6241915079590763,TP
+WIF,2026-09-26 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.6557687374803332,2.3514816293929752,TP
+POL,2026-09-26 05:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.544057949968843,-1.3598683409436774,SL
+PYTH,2026-09-26 13:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.5842216282033733,-2.557886513797132,SL
+ALGO,2026-09-26 17:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.27071299938041204,2.056521776135516,TP
+CFX,2026-09-26 18:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.15788733349446452,2.341352280732638,TP
+ALGO,2026-09-28 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4425752028392506,0.7155644334229928,TP
+CRV,2026-09-28 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.5228272037937596,2.7779913065399,TP
+ETC,2026-09-28 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.44393642536970196,0.1785169982107139,SL
+VIRTUAL,2026-09-28 01:00:00+00:00,train,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.6475274739771797,-0.014926754911355065,SL
+TAO,2026-10-04 01:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4464731759371345,-1.239932807182793,SL
+SEI,2026-10-04 06:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.25618612155074955,0.20887633144279122,SL
+LINK,2026-10-06 16:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3053059231207349,-0.3193367165410697,SL
+DOGE,2026-10-06 16:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.17058100366817627,1.0329204164044414,TP
+AR,2026-10-06 16:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.34502509671635906,1.7667201474082006,TP
+BTC,2026-10-06 16:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.24667958789343403,0.7626727527268052,TP
+ENS,2026-10-08 11:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4063251906194382,4.842076725570159,TP
+JST,2026-10-12 16:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.4336297034956337,0.1820822916666566,TP
+JASMY,2026-10-12 20:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.18164875485317916,-2.7735957902942987,SL
+AR,2026-10-15 17:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.16724213678993627,-2.329404027777766,SL
+GRAM,2026-10-17 22:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.15626675714505905,0.16455489614243715,TP
+BCH,2026-10-20 01:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.18031227645467296,0.4448596673596585,TP
+币安人生,2026-10-22 09:00:00+00:00,val,RESEARCH_PASS,,0.014499647722764759,-1.7393510047281247,SL
+ENA,2026-10-23 19:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.3542179157394959,4.803756797942764,TP
+PYTH,2026-10-25 01:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.4144878118048507,-1.6584624366910283,SL
+WLFI,2026-10-25 13:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.10521690492751953,-0.13431874409820063,TP
+MET,2026-10-26 12:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.40979404266072467,-2.2931769451530704,SL
+STRK,2026-10-27 01:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.15499843377501385,-0.7579629271437803,SL
+TRX,2026-10-29 21:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2155530057424877,-2.277841643652696,SL
+OP,2026-11-02 14:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.2409642773004852,3.653968659721612,TP
+AVAX,2026-11-03 14:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.08831718212360976,2.5394102914537964,TP
+AERO,2026-11-04 00:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.1879118381129424,-1.7395034058202707,SL
+FIL,2026-11-06 16:00:00+00:00,val,RESEARCH_PASS,,0.11361798828609852,9.317684521360274,TP
+ALGO,2026-11-06 18:00:00+00:00,val,BLOCK,fewer than two aligned closed timeframes,0.06330724623212447,0.8844460014559231,TP
+TAO,2026-11-08 17:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.035185777392148114,3.866266755291075,TP
+AAVE,2026-11-09 10:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.14726182127586776,-1.260789519748946,SL
+HBAR,2026-11-09 14:00:00+00:00,val,RESEARCH_PASS,,0.215304212556643,0.6891713656387456,SL
+CAKE,2026-11-09 17:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.08400749387921327,3.9222992107929393,TP
+POL,2026-11-09 17:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.12463477064493564,5.167423832242329,TP
+RUNE,2026-11-10 16:00:00+00:00,val,BLOCK,fewer than two aligned closed timeframes,0.009276308668022735,-1.9800711150353045,SL
+GRAM,2026-11-10 23:00:00+00:00,val,BLOCK,modeled mean net return not positive; fewer than two aligned closed timeframes,-0.12381223818104105,-0.4667282321899567,SL
+MET,2026-11-13 09:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.4463199253480703,-1.8983820998278844,SL
+POL,2026-11-17 19:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.06596744691664379,-1.4033894969868577,SL
+PYTH,2026-11-19 05:00:00+00:00,val,BLOCK,modeled mean net return not positive,-0.22553216245414553,-2.06898345153665,SL
+WLFI,2026-11-25 12:00:00+00:00,val,RESEARCH_PASS,,0.1861383623424975,-2.1949811827957033,SL
+SENT,2026-11-25 16:00:00+00:00,val,BLOCK,fewer than two aligned closed timeframes,0.12479814543830518,-1.5689995150339708,SL
+RENDER,2026-11-27 20:00:00+00:00,val,BLOCK,fewer than two aligned closed timeframes,0.012403426772756285,-1.3001888362069014,SL
+BCH,2026-11-29 03:00:00+00:00,val,BLOCK,fewer than two aligned closed timeframes,0.13900372458451735,3.237676782000381,TP
+TIA,2026-12-10 09:00:00+00:00,dec,RESEARCH_PASS,,0.15493045360631985,-2.0025814234017014,SL
+ETHFI,2026-12-11 19:00:00+00:00,dec,BLOCK,modeled mean net return not positive,-0.18126886892299163,0.22806031780269648,TP
+WLD,2026-12-12 01:00:00+00:00,dec,RESEARCH_PASS,,0.2366237118662405,-0.08706927575908394,TP
+WLFI,2026-12-14 12:00:00+00:00,dec,RESEARCH_PASS,,0.6450746482854085,7.253064327485374,TP
+LDO,2026-12-16 05:00:00+00:00,dec,RESEARCH_PASS,,0.16214034289950632,-2.251754103671706,SL
