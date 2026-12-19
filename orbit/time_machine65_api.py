@@ -4,6 +4,7 @@ import re
 import math
 import pandas as pd
 from orbit.time_machine65 import load_bars, replay
+from orbit.scenario65 import analyze_scenarios
 
 def analyze(params, archive):
     def one(k):
@@ -26,4 +27,5 @@ def analyze(params, archive):
         raise ValueError('Historical archive does not cover the last completed hour')
     return {'mode':'offline_scenario','coin':coin,'time':t.isoformat(),'entry':e,'sl':sl,'tp':tp,
             'fee_pct':.16,'horizon_hours':12,
-            'replay':replay(data,t,e,sl,tp)}
+            'replay':replay(data,t,e,sl,tp),
+            'scenarios':analyze_scenarios(data,t,e,sl,tp)}
