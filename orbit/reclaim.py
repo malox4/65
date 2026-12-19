@@ -1,6 +1,7 @@
 from market_io import *
 btc=load('BTC')[4]
-trend=btc>btc.rolling(48).mean()
+ma=btc.rolling(48).mean()
+trend=(btc>ma).where(ma.notna())
 rows=[]
 for s in pairs:
  d=load(s)
