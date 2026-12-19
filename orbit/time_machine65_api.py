@@ -26,6 +26,11 @@ def analyze(params, archive):
     # No synthetic replay using stale archives as if they were current.
     if t-pd.Timedelta(hours=1) not in data.index or not math.isfinite(data.loc[t-pd.Timedelta(hours=1),'close']):
         raise ValueError('Historical archive does not cover the last completed hour')
+    if params.get('entry_review')==['1']:
+        from orbit.entry_council65 import snapshot
+        return {'mode':'offline_entry_review','coin':coin,
+                'report':snapshot(data,t,Position.open(e,sl,tp)),
+                'note':'Research gate only; no paid API or live order on GET.'}
     if 'review_time' in params:
         review=pd.Timestamp(one('review_time'))
         if review.tzinfo is None or review<t or review>pd.Timestamp.now(tz='UTC') or review!=review.floor('h'):
