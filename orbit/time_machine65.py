@@ -27,7 +27,8 @@ def replay(bars, t, entry, stop, target, horizon=12, n=10000, seed=19, fee=.0016
     """
     t = pd.Timestamp(t)
     if t.tzinfo is None or t != t.floor('h'):
-        raise ValueError('UTC-aware hourly entry time required')
+        raise ValueError('Timezone-aware hourly entry time required')
+    t=t.tz_convert('UTC')
     if min(entry, stop, target) <= 0 or (target-entry)*(stop-entry)>=0 or n<1 or horizon<1 or fee<0:
         raise ValueError('Invalid plan')
     direction = 1 if target > entry else -1
