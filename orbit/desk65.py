@@ -69,7 +69,7 @@ def risk(p,policy,active=(),equity=None):
 def canonical(v):return json.dumps(v,sort_keys=True,allow_nan=False,separators=(',',':'),default=str)
 def digest(v):return hashlib.sha256(canonical(v).encode()).hexdigest()
 
-def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None):
+def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None,govern_db=None):
     events=list(events)
     base=[e for e in events if e.get('family') not in EXTRA]
     snap=snapshot(bars,t,p,base,symbol)
@@ -90,12 +90,21 @@ def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learnin
     if any(str(x.get('symbol','')).upper()==symbol.upper() for x in active):reasons.append('Existing symbol exposure')
     if reasons:snap['gate']='BLOCK';snap['blockers']=reasons
     report={'symbol':symbol.upper(),'asof':snap['asof'],'policy':asdict(policy),'council':snap,
-            'research':mixed,'extra':extra,'risk':sizing,'roles':list(DESK_ROLES),'execution':'PAPER_ONLY'}
+            'research':mixed,'extra':extra,'risk':sizing,'roles':list(DESK_ROLES),'execution':'PAPER_ONLY','governance_required':True}
     if reasons:report['status']='BLOCK'
     elif call is None:report['status']='RESEARCH_PASS';report['debate']='NOT_RUN'
     else:
-        report['debate']=model_debate(call,snap)
+        from orbit.governance65 import governance,trust
+        history=trust(govern_db,snap['asof']) if govern_db is not None else {}
+        report['debate']=model_debate(call,snap,history=history)
         report['status']=report['debate']['status']
+        if govern_db is not None:
+            g=governance(govern_db,report,call);report['governance']=g
+            if g['state']=='PAPER_APPROVED':
+                sizing['notional']=g['allocation'];sizing['risk_dollars']=g['allocation']*(p.risk/p.entry+FEE)
+                sizing['modeled_margin_hint']=g['allocation']/policy.leverage_hint
+            else:report['status']='WAIT'
+        else:report['status']='WAIT'  # treasury journal required for all new desk reports
     return report
 
 def journal(path):
@@ -122,6 +131,8 @@ def activate_paper(db,k):
         if pid:return pid
         r=json.loads(body)
         if digest(r)!=k or state!='PAPER_REVIEW_PASS' or r['status']!='PAPER_REVIEW_PASS':raise ValueError('Ticket lacks completed council approval')
+        if r.get('governance_required') and 'governance' not in r:raise ValueError('Treasury approval required')
+        if 'governance' in r and (r['governance']['state']!='PAPER_APPROVED' or r['governance']['allocation']!=r['risk']['notional']):raise ValueError('Treasury approval missing or inconsistent')
         p=Position(**r['council']['evidence']['plan']);t=utc(r['asof']);symbol=r['symbol']
         policy=Policy(**r['policy'])
         active=[]
@@ -161,6 +172,8 @@ def postmortem(db,k):
     with db:
         db.execute('INSERT OR REPLACE INTO desk_reviews VALUES(?,?)',(k,canonical(info)))
         db.execute("UPDATE desk_tickets SET state='PAPER_CLOSED' WHERE id=?",(k,))
+    from orbit.governance65 import record_feedback
+    record_feedback(db,k,report,info,log[-1]['time'])
     return info
 
 def main():
@@ -179,9 +192,9 @@ def main():
         call=None
         if x.astra:
             from orbit.astra65 import Astra
-            call=Astra(max_dollars=x.max_dollars)
+            call=Astra(max_dollars=x.max_dollars,max_calls=44)
         r=review(load_bars(x.archive,x.symbol.upper()),x.symbol,pd.Timestamp(x.time),Position.open(x.entry,x.sl,x.tp),
-                 events,Policy(equity=x.equity),call=call,learning=json.load(open(x.learning_advice)) if x.learning_advice else None)
+                 events,Policy(equity=x.equity),call=call,learning=json.load(open(x.learning_advice)) if x.learning_advice else None,govern_db=db)
         k=save_ticket(db,r);print(canonical(dict(id=k,**r)))
     elif x.cmd=='activate':print(activate_paper(db,x.ticket))
     elif x.cmd=='postmortem':print(canonical(postmortem(db,x.ticket)))
