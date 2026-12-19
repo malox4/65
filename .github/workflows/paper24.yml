@@ -1,0 +1,42 @@
+name: Paper H1 alerts
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: watch24
+  cancel-in-progress: false
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check bot configuration
+        id: config
+        env:
+          BOT: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [[ -n "$BOT" && -n "$CHAT" ]]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else echo "Telegram not configured"; fi
+      - if: steps.config.outputs.ready == 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: watch24.sqlite
+          key: paper24-${{ github.run_id }}
+          restore-keys: paper24-
+      - if: steps.config.outputs.ready == 'yes'
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/malox4/65/186ab95991a143982592c6c70326dbdf8f6419b1/orbit/watch24.py -o watch24.py
+          echo 'c6f304586988e3879c5c083098e6589127edac91fe3bdc88f2395ee16757452b  watch24.py' | sha256sum -c -
+      - if: steps.config.outputs.ready == 'yes'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 watch24.py --once
+      - if: always() && steps.config.outputs.ready == 'yes' && hashFiles('watch24.sqlite') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: watch24.sqlite
+          key: paper24-${{ github.run_id }}
