@@ -69,7 +69,7 @@ def risk(p,policy,active=(),equity=None):
 def canonical(v):return json.dumps(v,sort_keys=True,allow_nan=False,separators=(',',':'),default=str)
 def digest(v):return hashlib.sha256(canonical(v).encode()).hexdigest()
 
-def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None):
+def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None):
     events=list(events)
     base=[e for e in events if e.get('family') not in EXTRA]
     snap=snapshot(bars,t,p,base,symbol)
@@ -78,6 +78,11 @@ def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None):
     sizing=risk(p,policy,active)
     snap['evidence']['desk_data']=extra
     snap['evidence']['desk_risk']=sizing
+    if learning is not None:
+        if (stamp(learning['asof'])!=stamp(snap['asof']) or learning['symbol'].upper()!=symbol.upper()
+            or learning['direction']!=p.direction):raise ValueError('Learning advice does not match candidate')
+        # Unproven learner is evidence, never an override of hard risk gates.
+        snap['evidence']['learning_advice']=learning
     snap['evidence']['availability']['fundamentals']=extra['fundamentals']['status']=='AVAILABLE'
     # Extra agents have duties rather than new equivalent directional ballots.
     reasons=list(snap['blockers'])
@@ -163,7 +168,7 @@ def main():
     sub=ap.add_subparsers(dest='cmd',required=True)
     a=sub.add_parser('review');a.add_argument('symbol');a.add_argument('time')
     for key in ('entry','sl','tp'):a.add_argument(key,type=float)
-    a.add_argument('--archive',default='perp');a.add_argument('--events');a.add_argument('--astra',action='store_true')
+    a.add_argument('--archive',default='perp');a.add_argument('--events');a.add_argument('--learning-advice');a.add_argument('--astra',action='store_true')
     a.add_argument('--equity',type=float,default=300);a.add_argument('--max-dollars',type=float,default=10)
     for cmd in ('activate','postmortem'):
         a=sub.add_parser(cmd);a.add_argument('ticket')
@@ -176,7 +181,7 @@ def main():
             from orbit.astra65 import Astra
             call=Astra(max_dollars=x.max_dollars)
         r=review(load_bars(x.archive,x.symbol.upper()),x.symbol,pd.Timestamp(x.time),Position.open(x.entry,x.sl,x.tp),
-                 events,Policy(equity=x.equity),call=call)
+                 events,Policy(equity=x.equity),call=call,learning=json.load(open(x.learning_advice)) if x.learning_advice else None)
         k=save_ticket(db,r);print(canonical(dict(id=k,**r)))
     elif x.cmd=='activate':print(activate_paper(db,x.ticket))
     elif x.cmd=='postmortem':print(canonical(postmortem(db,x.ticket)))
