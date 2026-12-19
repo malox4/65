@@ -31,7 +31,7 @@ PERSONAS={
 ALL_ROLES=tuple(ROLES)+tuple(VIDEO_ROLES)
 ACTIONS=('APPROVE','REJECT','ABSTAIN')
 
-def snapshot(bars,t,p):
+def snapshot(bars,t,p,source_events=(),symbol=None):
     t=pd.Timestamp(t)
     if t.tzinfo is None or t!=t.floor('h'):raise ValueError('Closed-hour decision timestamp required')
     prior=bars.loc[bars.index<t]
@@ -52,10 +52,19 @@ def snapshot(bars,t,p):
               'simulation':sim,'risk':{'net_rr':net_rr,'stop_risk_pct':risk*100,'aligned_frames':aligned,
               'fees_pct':.16},'availability':{'minute':False,'news':False,'fundamentals':False,'whales':False,
               'portfolio_margin':False,'real_fill':False,'live_quote':False}}
+    if source_events:
+        if not symbol:raise ValueError('Symbol required for source evidence')
+        from orbit.signal_fusion65 import fuse
+        evidence['source_mix']=fuse(source_events,symbol,t.isoformat(),p.direction)
+        for key in ('news','whale'):
+            state=evidence['source_mix']['families'][key]['state']
+            evidence['availability']['whales' if key=='whale' else key]=state=='AVAILABLE'
     blockers=[]
     if net_rr<1.5:blockers.append('net reward:risk below 1.5')
     if sim['mean_net_pct']<=0:blockers.append('modeled mean net return not positive')
     if aligned<2:blockers.append('fewer than two aligned closed timeframes')
+    if evidence.get('source_mix',{}).get('oppose') and any(k in evidence['source_mix']['oppose'] for k in ('news','whale')):
+        blockers.append('Opposing dated event evidence: require human paper review')
     # Entry is candidate input, only historical simulation, not guaranteed fill.
     return {'asof':t.isoformat(),'evidence':evidence,'gate':'BLOCK' if blockers else 'RESEARCH_PASS','blockers':blockers}
 
