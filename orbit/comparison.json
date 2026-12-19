@@ -1,0 +1,1136 @@
+{
+  "bps": 10,
+  "BTC": {
+    "start": "2026-06-13 12:00",
+    "end": "2026-12-17 23:45",
+    "bars": 18000,
+    "sha256": "01f73653a06b0323314a454dde0d85f93b6a26b91242de06f387b5d92f1cb9dc",
+    "any_long": 12654,
+    "rules": [
+      {
+        "name": "Импульс",
+        "signals": 7312,
+        "n": 1481,
+        "mean_bps": -11.791
+      },
+      {
+        "name": "Возврат к среднему",
+        "signals": 5002,
+        "n": 1164,
+        "mean_bps": -10.287
+      },
+      {
+        "name": "Пробой",
+        "signals": 2173,
+        "n": 819,
+        "mean_bps": -11.237
+      },
+      {
+        "name": "Волатильность",
+        "signals": 1693,
+        "n": 983,
+        "mean_bps": -12.483
+      }
+    ],
+    "rows": [
+      {
+        "name": "Signal Mix PRO",
+        "long": 17,
+        "short": 23,
+        "match": 15,
+        "matched_net": 0.65,
+        "matched_n": 15,
+        "conflict": 20,
+        "by_rule": [
+          8,
+          7,
+          5,
+          5
+        ],
+        "completed": 40,
+        "wins": 16,
+        "gross": 0.772,
+        "net": -4.643,
+        "dd": 9.151,
+        "last_n": 18,
+        "last_net": -4.288
+      },
+      {
+        "name": "Sweep",
+        "long": 224,
+        "short": 190,
+        "match": 199,
+        "matched_net": -64.558,
+        "matched_n": 199,
+        "conflict": 180,
+        "by_rule": [
+          2,
+          178,
+          1,
+          33
+        ],
+        "completed": 414,
+        "wins": 106,
+        "gross": -25.713,
+        "net": -166.564,
+        "dd": 166.564,
+        "last_n": 146,
+        "last_net": -42.355
+      },
+      {
+        "name": "Supertrend TP",
+        "long": 297,
+        "short": 294,
+        "match": 282,
+        "matched_net": -103.135,
+        "matched_n": 282,
+        "conflict": 247,
+        "by_rule": [
+          274,
+          0,
+          194,
+          187
+        ],
+        "completed": 591,
+        "wins": 294,
+        "gross": 13,
+        "net": -183.935,
+        "dd": 184.797,
+        "last_n": 183,
+        "last_net": -45.521
+      },
+      {
+        "name": "Liquidity EZ",
+        "long": 139,
+        "short": 176,
+        "match": 106,
+        "matched_net": -31.941,
+        "matched_n": 106,
+        "conflict": 116,
+        "by_rule": [
+          93,
+          9,
+          44,
+          38
+        ],
+        "completed": 315,
+        "wins": 74,
+        "gross": -19,
+        "net": -110.575,
+        "dd": 125.542,
+        "last_n": 103,
+        "last_net": -24.196
+      }
+    ],
+    "pro": [
+      {
+        "time": "2026-06-26 12:45",
+        "side": -1,
+        "why": "BOS+DR",
+        "entry": 59185.02,
+        "risk": 446.00101953772065,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-01 14:15",
+        "side": -1,
+        "why": "sweep8+density",
+        "entry": 59777.99,
+        "risk": 340.82950240603157,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-06 13:30",
+        "side": 1,
+        "why": "sweep8+density+engulf",
+        "entry": 61645.86,
+        "risk": 361.9317408905774,
+        "orbit": [
+          1
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-07-08 02:30",
+        "side": 1,
+        "why": "sweep8+brake+DR",
+        "entry": 62972.0,
+        "risk": 469.7501517649156,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-14 22:15",
+        "side": 1,
+        "why": "BOS+engulf",
+        "entry": 64930.0,
+        "risk": 410.54478619784607,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-20 08:30",
+        "side": 1,
+        "why": "sweep8+DR+density",
+        "entry": 63922.37,
+        "risk": 847.6089252649396,
+        "orbit": [
+          1
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-07-21 13:45",
+        "side": 1,
+        "why": "BOS+engulf",
+        "entry": 66786.0,
+        "risk": 458.7891042120442,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-27 13:30",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 65668.2,
+        "risk": 741.2678438457965,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-08-12 12:30",
+        "side": -1,
+        "why": "sweep8+engulf",
+        "entry": 64097.99,
+        "risk": 413.7563100948142,
+        "orbit": [],
+        "gross": 1.3340702885558582
+      },
+      {
+        "time": "2026-08-21 12:00",
+        "side": 1,
+        "why": "OB+density",
+        "entry": 76912.29,
+        "risk": 773.3282585265032,
+        "orbit": [
+          1
+        ],
+        "gross": 0.46905049181980607
+      },
+      {
+        "time": "2026-08-24 13:45",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 78597.99,
+        "risk": 788.277926518855,
+        "orbit": [
+          0
+        ],
+        "gross": 0.48997946917742613
+      },
+      {
+        "time": "2026-08-30 23:45",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 77682.0,
+        "risk": 711.2005977956463,
+        "orbit": [
+          1
+        ],
+        "gross": 0.7227356129805848
+      },
+      {
+        "time": "2026-09-04 13:30",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 79401.99,
+        "risk": 436.85205693842835,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-09 14:15",
+        "side": 1,
+        "why": "sweep8+engulf",
+        "entry": 79274.74,
+        "risk": 420.8884265378115,
+        "orbit": [],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-11 14:00",
+        "side": -1,
+        "why": "sweep8+brake",
+        "entry": 79065.47,
+        "risk": 871.9368949721141,
+        "orbit": [
+          0
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-09-15 17:30",
+        "side": -1,
+        "why": "OB+DR",
+        "entry": 76772.0,
+        "risk": 567.5260772817339,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-09-16 18:00",
+        "side": -1,
+        "why": "sweep8+density",
+        "entry": 75798.01,
+        "risk": 793.1212551682972,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-22 14:30",
+        "side": 1,
+        "why": "sweep8+OB+DR",
+        "entry": 85900.96,
+        "risk": 526.9557988352598,
+        "orbit": [],
+        "gross": 0.5978490049760006
+      },
+      {
+        "time": "2026-09-23 16:00",
+        "side": 1,
+        "why": "sweep8+brake+engulf",
+        "entry": 84345.88,
+        "risk": 884.5376444743276,
+        "orbit": [
+          1
+        ],
+        "gross": 0.013702073705634253
+      },
+      {
+        "time": "2026-10-01 13:30",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 83940.01,
+        "risk": 497.9880729453076,
+        "orbit": [
+          0,
+          3
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-10-05 01:00",
+        "side": 1,
+        "why": "OB+brake",
+        "entry": 86751.22,
+        "risk": 507.0432863916955,
+        "orbit": [
+          0,
+          2
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-05 13:45",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 86432.01,
+        "risk": 577.0929161290351,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-21 13:30",
+        "side": 1,
+        "why": "sweep8+OB+DR",
+        "entry": 83668.0,
+        "risk": 421.35927400041396,
+        "orbit": [
+          0
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-10-23 01:45",
+        "side": -1,
+        "why": "sweep8+brake+engulf",
+        "entry": 81356.7,
+        "risk": 422.24598702354075,
+        "orbit": [],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-26 14:15",
+        "side": -1,
+        "why": "BOS+brake+DR",
+        "entry": 79873.02,
+        "risk": 403.06055668105773,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-30 15:15",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 77632.0,
+        "risk": 511.9163595789405,
+        "orbit": [
+          0
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-11-04 05:45",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 77748.09,
+        "risk": 449.59751181215734,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-06 14:45",
+        "side": -1,
+        "why": "BOS+OB+engulf",
+        "entry": 75543.49,
+        "risk": 637.2879844075122,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-10 13:30",
+        "side": -1,
+        "why": "sweep8+engulf",
+        "entry": 73897.71,
+        "risk": 898.2050163289375,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-19 17:30",
+        "side": -1,
+        "why": "sweep8+OB+brake+DR",
+        "entry": 62914.01,
+        "risk": 530.467387649329,
+        "orbit": [],
+        "gross": 2
+      },
+      {
+        "time": "2026-11-20 12:00",
+        "side": -1,
+        "why": "trendline+engulf",
+        "entry": 61421.1,
+        "risk": 450.1094619117333,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-21 11:30",
+        "side": -1,
+        "why": "sweep8+DR",
+        "entry": 58158.01,
+        "risk": 516.6539336254007,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-22 08:30",
+        "side": -1,
+        "why": "sweep8+DR",
+        "entry": 59791.53,
+        "risk": 647.4200506686313,
+        "orbit": [
+          0,
+          2
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-25 17:15",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 59153.99,
+        "risk": 669.4849357224343,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-26 00:15",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 60818.5,
+        "risk": 838.5661882619809,
+        "orbit": [
+          0
+        ],
+        "gross": 0.1447828468396023
+      },
+      {
+        "time": "2026-12-02 15:00",
+        "side": -1,
+        "why": "BOS+engulf",
+        "entry": 59331.53,
+        "risk": 306.2339862037261,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-04 06:45",
+        "side": -1,
+        "why": "BOS+trendline+engulf",
+        "entry": 51482.08,
+        "risk": 1131.9409995403362,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-15 04:15",
+        "side": -1,
+        "why": "BOS+brake+DR",
+        "entry": 44741.34,
+        "risk": 341.75584978692126,
+        "orbit": [
+          1
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-12-16 02:45",
+        "side": -1,
+        "why": "sweep8+OB+density",
+        "entry": 44846.96,
+        "risk": 298.5406067544429,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-16 12:30",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 44211.75,
+        "risk": 250.822210938636,
+        "orbit": [
+          0
+        ],
+        "gross": 2
+      }
+    ]
+  },
+  "ETH": {
+    "start": "2026-06-13 12:00",
+    "end": "2026-12-17 23:45",
+    "bars": 18000,
+    "sha256": "dc64bfb4ac2d884c7e3736d0b4d6b13b0d03e0107b19177a3347c7697c730b92",
+    "any_long": 12404,
+    "rules": [
+      {
+        "name": "Импульс",
+        "signals": 7371,
+        "n": 1503,
+        "mean_bps": -10.359
+      },
+      {
+        "name": "Возврат к среднему",
+        "signals": 4682,
+        "n": 1122,
+        "mean_bps": -11.889
+      },
+      {
+        "name": "Пробой",
+        "signals": 2099,
+        "n": 806,
+        "mean_bps": -9.437
+      },
+      {
+        "name": "Волатильность",
+        "signals": 1715,
+        "n": 985,
+        "mean_bps": -11.916
+      }
+    ],
+    "rows": [
+      {
+        "name": "Signal Mix PRO",
+        "long": 17,
+        "short": 23,
+        "match": 15,
+        "matched_net": -6.88,
+        "matched_n": 15,
+        "conflict": 20,
+        "by_rule": [
+          5,
+          9,
+          3,
+          5
+        ],
+        "completed": 40,
+        "wins": 13,
+        "gross": -7.275,
+        "net": -12.302,
+        "dd": 13.772,
+        "last_n": 17,
+        "last_net": -8.099
+      },
+      {
+        "name": "Sweep",
+        "long": 189,
+        "short": 165,
+        "match": 171,
+        "matched_net": -62.958,
+        "matched_n": 171,
+        "conflict": 157,
+        "by_rule": [
+          2,
+          155,
+          0,
+          30
+        ],
+        "completed": 354,
+        "wins": 96,
+        "gross": -11.475,
+        "net": -105.649,
+        "dd": 115.209,
+        "last_n": 115,
+        "last_net": -46.858
+      },
+      {
+        "name": "Supertrend TP",
+        "long": 276,
+        "short": 275,
+        "match": 263,
+        "matched_net": -69.71,
+        "matched_n": 263,
+        "conflict": 238,
+        "by_rule": [
+          258,
+          0,
+          188,
+          156
+        ],
+        "completed": 551,
+        "wins": 271,
+        "gross": -5,
+        "net": -129.706,
+        "dd": 143.943,
+        "last_n": 181,
+        "last_net": -43.435
+      },
+      {
+        "name": "Liquidity EZ",
+        "long": 153,
+        "short": 166,
+        "match": 119,
+        "matched_net": 5.369,
+        "matched_n": 119,
+        "conflict": 112,
+        "by_rule": [
+          99,
+          14,
+          42,
+          34
+        ],
+        "completed": 319,
+        "wins": 87,
+        "gross": 29,
+        "net": -37.933,
+        "dd": 72.204,
+        "last_n": 104,
+        "last_net": 2.551
+      }
+    ],
+    "pro": [
+      {
+        "time": "2026-06-16 03:15",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 1778.07,
+        "risk": 14.081210664157311,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-06-24 13:30",
+        "side": -1,
+        "why": "BOS+brake",
+        "entry": 1648.31,
+        "risk": 16.711514659586012,
+        "orbit": [
+          1
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-07-01 14:15",
+        "side": -1,
+        "why": "sweep8+density",
+        "entry": 1605.55,
+        "risk": 12.29880757344538,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-06 21:00",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 1819.2,
+        "risk": 27.536887184601493,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-07 22:00",
+        "side": 1,
+        "why": "sweep8+brake+DR+engulf",
+        "entry": 1775.44,
+        "risk": 10.883382168827728,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-10 14:30",
+        "side": 1,
+        "why": "sweep8+DR",
+        "entry": 1788.0,
+        "risk": 13.771265269462239,
+        "orbit": [
+          1
+        ],
+        "gross": 0.40809612552175817
+      },
+      {
+        "time": "2026-07-13 00:00",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 1840.05,
+        "risk": 36.384390717587806,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-16 08:15",
+        "side": 1,
+        "why": "sweep8+brake+density",
+        "entry": 1892.14,
+        "risk": 17.360067029057355,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-20 14:15",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 1867.28,
+        "risk": 14.490623438188635,
+        "orbit": [],
+        "gross": 2
+      },
+      {
+        "time": "2026-07-27 13:30",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 1975.73,
+        "risk": 25.549909520143963,
+        "orbit": [
+          0,
+          2,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-07-29 13:45",
+        "side": 1,
+        "why": "sweep8+DR",
+        "entry": 1909.24,
+        "risk": 14.285186344398703,
+        "orbit": [],
+        "gross": -1
+      },
+      {
+        "time": "2026-08-06 14:15",
+        "side": 1,
+        "why": "sweep8+DR",
+        "entry": 1906.86,
+        "risk": 15.480049220966597,
+        "orbit": [
+          0
+        ],
+        "gross": -0.1795859922870701
+      },
+      {
+        "time": "2026-08-18 03:30",
+        "side": 1,
+        "why": "sweep8+engulf",
+        "entry": 1895.46,
+        "risk": 10.102336947597577,
+        "orbit": [
+          1
+        ],
+        "gross": 0.9027614152355813
+      },
+      {
+        "time": "2026-08-22 10:15",
+        "side": 1,
+        "why": "sweep8+brake",
+        "entry": 2406.95,
+        "risk": 19.15818420730647,
+        "orbit": [
+          1
+        ],
+        "gross": 1.2662995478845036
+      },
+      {
+        "time": "2026-08-30 23:45",
+        "side": 1,
+        "why": "sweep8+brake+DR+density",
+        "entry": 2416.88,
+        "risk": 31.157964516088374,
+        "orbit": [
+          1
+        ],
+        "gross": 0.7542212838667881
+      },
+      {
+        "time": "2026-09-04 12:45",
+        "side": 1,
+        "why": "sweep8+DR+density",
+        "entry": 2451.24,
+        "risk": 18.07858674377986,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-11 14:00",
+        "side": -1,
+        "why": "sweep8+density",
+        "entry": 2612.45,
+        "risk": 56.13304664723024,
+        "orbit": [
+          0
+        ],
+        "gross": 1.6441295370978017
+      },
+      {
+        "time": "2026-09-14 14:00",
+        "side": 1,
+        "why": "trendline+engulf",
+        "entry": 2514.39,
+        "risk": 15.4341661169489,
+        "orbit": [
+          0,
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-17 12:30",
+        "side": -1,
+        "why": "sweep8+density",
+        "entry": 2461.91,
+        "risk": 18.988262654668354,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-09-23 16:00",
+        "side": 1,
+        "why": "sweep8+brake+DR",
+        "entry": 2663.28,
+        "risk": 29.47373812098281,
+        "orbit": [
+          1
+        ],
+        "gross": 0.7589807546018177
+      },
+      {
+        "time": "2026-10-01 13:30",
+        "side": 1,
+        "why": "sweep8+engulf",
+        "entry": 2698.41,
+        "risk": 16.27516843292278,
+        "orbit": [
+          3
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-07 13:30",
+        "side": -1,
+        "why": "BOS+OB+engulf",
+        "entry": 2557.33,
+        "risk": 17.185614721831648,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-12 21:30",
+        "side": -1,
+        "why": "trendline+engulf",
+        "entry": 2499.3,
+        "risk": 16.543403196463387,
+        "orbit": [
+          1
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-10-19 02:45",
+        "side": -1,
+        "why": "sweep8+DR",
+        "entry": 2426.65,
+        "risk": 12.687470112114264,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-26 14:15",
+        "side": -1,
+        "why": "BOS+DR",
+        "entry": 2314.3,
+        "risk": 15.184663453754863,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-10-29 16:00",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 2368.1,
+        "risk": 12.514689284508057,
+        "orbit": [
+          0
+        ],
+        "gross": 2
+      },
+      {
+        "time": "2026-11-03 13:30",
+        "side": -1,
+        "why": "sweep8+DR+density",
+        "entry": 2294.48,
+        "risk": 15.302240905988267,
+        "orbit": [
+          0,
+          2
+        ],
+        "gross": -0.3260960293761309
+      },
+      {
+        "time": "2026-11-04 05:45",
+        "side": -1,
+        "why": "sweep8+brake+DR+density",
+        "entry": 2293.07,
+        "risk": 14.53035272851116,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-06 15:15",
+        "side": -1,
+        "why": "BOS+engulf",
+        "entry": 2222.18,
+        "risk": 13.959514390993569,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-10 16:15",
+        "side": -1,
+        "why": "BOS+brake",
+        "entry": 2026.73,
+        "risk": 13.71642984999147,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-12 20:45",
+        "side": -1,
+        "why": "sweep8+OB+engulf",
+        "entry": 2016.63,
+        "risk": 10.726760327975189,
+        "orbit": [],
+        "gross": 2
+      },
+      {
+        "time": "2026-11-17 21:30",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 1808.41,
+        "risk": 10.6437188220707,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-25 15:00",
+        "side": -1,
+        "why": "sweep8+trendline+OB+brake",
+        "entry": 1636.28,
+        "risk": 36.83707479383122,
+        "orbit": [],
+        "gross": -1
+      },
+      {
+        "time": "2026-11-26 00:15",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 1703.19,
+        "risk": 27.8042726815982,
+        "orbit": [
+          0
+        ],
+        "gross": 0.4959669385319562
+      },
+      {
+        "time": "2026-11-30 22:15",
+        "side": -1,
+        "why": "sweep8+brake+DR",
+        "entry": 1653.08,
+        "risk": 19.33338719868859,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-01 02:45",
+        "side": -1,
+        "why": "sweep8+DR",
+        "entry": 1689.54,
+        "risk": 13.815940864482737,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-04 07:30",
+        "side": -1,
+        "why": "OB+density+engulf",
+        "entry": 1549.22,
+        "risk": 30.160568039968428,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-04 18:30",
+        "side": -1,
+        "why": "sweep8+brake+DR+density",
+        "entry": 1547.26,
+        "risk": 16.616526504278895,
+        "orbit": [
+          1
+        ],
+        "gross": -1
+      },
+      {
+        "time": "2026-12-16 13:15",
+        "side": -1,
+        "why": "OB+density",
+        "entry": 1373.71,
+        "risk": 7.8966969972585295,
+        "orbit": [],
+        "gross": 2
+      },
+      {
+        "time": "2026-12-17 11:15",
+        "side": -1,
+        "why": "sweep8+brake",
+        "entry": 1432.45,
+        "risk": 10.92555202854248,
+        "orbit": [
+          0
+        ],
+        "gross": -1
+      }
+    ]
+  }
+}
