@@ -1,0 +1,163 @@
+{
+  "check": {
+    "opportunities": 436,
+    "wait": 275,
+    "chosen": 161,
+    "closed": 161,
+    "reversed": 21,
+    "win_pct": 36.024844720496894,
+    "avg_net_R": -0.12181576574843098,
+    "base_closed": 436,
+    "base_win": 39.678899082568805,
+    "base_R": -0.0786848802281307,
+    "account": {
+      "start": 300,
+      "ending_realized": 259.27000640003695,
+      "realized_return_pct": -13.576664533321015,
+      "closed": 103,
+      "wins": 32,
+      "win_pct": 31.067961165048544,
+      "open": 0,
+      "admitted": 103,
+      "skipped": 58,
+      "realized_drawdown_pct": 13.576664533321017,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    },
+    "baseline_account": {
+      "start": 300,
+      "ending_realized": 251.28945859099017,
+      "realized_return_pct": -16.236847136336607,
+      "closed": 231,
+      "wins": 84,
+      "win_pct": 36.36363636363637,
+      "open": 0,
+      "admitted": 231,
+      "skipped": 205,
+      "realized_drawdown_pct": 19.3248293320122,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    }
+  },
+  "train": {
+    "opportunities": 540,
+    "wait": 460,
+    "chosen": 80,
+    "closed": 80,
+    "reversed": 35,
+    "win_pct": 48.75,
+    "avg_net_R": 0.08778854681012939,
+    "base_closed": 539,
+    "base_win": 37.291280148423006,
+    "base_R": -0.13025459519328064,
+    "account": {
+      "start": 300,
+      "ending_realized": 305.47097731773727,
+      "realized_return_pct": 1.823659105912423,
+      "closed": 57,
+      "wins": 29,
+      "win_pct": 50.87719298245614,
+      "open": 0,
+      "admitted": 57,
+      "skipped": 23,
+      "realized_drawdown_pct": 6.308049529969202,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    },
+    "baseline_account": {
+      "start": 300,
+      "ending_realized": 265.01480573974766,
+      "realized_return_pct": -11.66173142008411,
+      "closed": 268,
+      "wins": 110,
+      "win_pct": 41.04477611940298,
+      "open": 1,
+      "admitted": 269,
+      "skipped": 271,
+      "realized_drawdown_pct": 14.440371525823767,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    }
+  },
+  "val": {
+    "opportunities": 402,
+    "wait": 321,
+    "chosen": 81,
+    "closed": 81,
+    "reversed": 53,
+    "win_pct": 28.39506172839506,
+    "avg_net_R": -0.3901307699612394,
+    "base_closed": 401,
+    "base_win": 40.14962593516209,
+    "base_R": -0.042847132017980835,
+    "account": {
+      "start": 300,
+      "ending_realized": 271.39644086546537,
+      "realized_return_pct": -9.534519711511546,
+      "closed": 55,
+      "wins": 15,
+      "win_pct": 27.272727272727273,
+      "open": 0,
+      "admitted": 55,
+      "skipped": 26,
+      "realized_drawdown_pct": 9.534519711511544,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    },
+    "baseline_account": {
+      "start": 300,
+      "ending_realized": 298.22670482442726,
+      "realized_return_pct": -0.5910983918575807,
+      "closed": 193,
+      "wins": 83,
+      "win_pct": 43.005181347150256,
+      "open": 1,
+      "admitted": 194,
+      "skipped": 208,
+      "realized_drawdown_pct": 7.215420598701675,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    }
+  },
+  "dec": {
+    "opportunities": 151,
+    "wait": 136,
+    "chosen": 15,
+    "closed": 15,
+    "reversed": 5,
+    "win_pct": 26.666666666666668,
+    "avg_net_R": -0.3850181832005817,
+    "base_closed": 151,
+    "base_win": 39.735099337748345,
+    "base_R": -0.11383122215507525,
+    "account": {
+      "start": 300,
+      "ending_realized": 294.11994045438365,
+      "realized_return_pct": -1.9600198485387854,
+      "closed": 12,
+      "wins": 3,
+      "win_pct": 25.0,
+      "open": 0,
+      "admitted": 12,
+      "skipped": 3,
+      "realized_drawdown_pct": 2.1228748420356283,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    },
+    "baseline_account": {
+      "start": 300,
+      "ending_realized": 308.2609421163959,
+      "realized_return_pct": 2.753647372131951,
+      "closed": 69,
+      "wins": 33,
+      "win_pct": 47.82608695652174,
+      "open": 0,
+      "admitted": 69,
+      "skipped": 82,
+      "realized_drawdown_pct": 2.962948916349905,
+      "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+    }
+  },
+  "coverage": {
+    "shadows": 7243,
+    "opportunities": 1529,
+    "coins": 85,
+    "triggers": {
+      "pullback": 2778,
+      "sweep": 4465
+    }
+  }
+}
