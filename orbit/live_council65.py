@@ -93,7 +93,7 @@ def ingest(db,event,archive,model_call=None):
             # Debate only when a proposed modification exists; never delay existing hits.
             if model_call is not None and report['action']!='HOLD':
                 from orbit.debate_llm65 import debate
-                new,model=debate(model_call,p,new,report)
+                new,model=debate(model_call,p,new,report,expanded=True)
                 report['model_debate']=model
                 report['applied_action']=report['action'] if new!=p else 'HOLD'
                 report['new']=asdict(new)
