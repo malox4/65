@@ -68,13 +68,13 @@ def snapshot(bars,t,p,source_events=(),symbol=None):
     # Entry is candidate input, only historical simulation, not guaranteed fill.
     return {'asof':t.isoformat(),'evidence':evidence,'gate':'BLOCK' if blockers else 'RESEARCH_PASS','blockers':blockers}
 
-def model_debate(call,snap,workers=4):
+def model_debate(call,snap,workers=4,history=None):
     """Two independent rounds + chair. Model is a veto, never bypasses gate."""
     if snap['gate']!='RESEARCH_PASS':return {'status':'BLOCK','calls':0,'reason':snap['blockers']}
     ev=snap['evidence'];ids=set(ev)
     def opinion(role,round_no,others=None):
         reply=call(dict(task='pre-entry research on a fixed paper candidate',role=role,persona=PERSONAS[role],
-            round=round_no,allowed_actions=ACTIONS,evidence=ev,other_opinions=others,
+            round=round_no,allowed_actions=ACTIONS,evidence=ev,other_opinions=others,role_history=(history or {}).get(role,{}),
             instructions='Cite evidence IDs. Explicitly challenge strongest opposing opinion in round 2. Do not propose orders. A missing source is an abstention, not a negative fact.'))
         if reply.get('action') not in ACTIONS or not isinstance(reply.get('argument'),str) or not reply['argument'].strip() or not isinstance(reply.get('evidence_ids'),list) or not set(reply['evidence_ids']).issubset(ids):
             raise ValueError('Invalid or unsupported evidence citation')
@@ -85,10 +85,13 @@ def model_debate(call,snap,workers=4):
         with ThreadPoolExecutor(max_workers=workers) as pool:
             first=list(pool.map(lambda r:opinion(r,1),ALL_ROLES))
             second=list(pool.map(lambda r:opinion(r,2,[x for x in first if x['role']!=r]),ALL_ROLES))
-        chair=call(dict(task='Independent entry chair',allowed_actions=ACTIONS,evidence=ev,first=first,second=second,
-                        instructions='Resolve strongest arguments; explain uncertainty. No execution, no new price levels.'))
+        judge_options=[v['role'] for v in second if v['action']=='APPROVE']
+        chair=call(dict(task='Independent entry judge',allowed_actions=ACTIONS,evidence=ev,first=first,second=second,learning_summary=ev.get('learning_advice'),prior_accountability=history or {},**({'role_choices':['NONE',*judge_options]} if history is not None else {}),
+                        instructions='Review learning assistant summary and both sides; identify strongest supporting and opposing arguments, explain uncertainty. No execution, no budget, no new price levels.'))
         if chair.get('action') not in ACTIONS or not isinstance(chair.get('argument'),str) or not isinstance(chair.get('evidence_ids'),list) or not set(chair['evidence_ids']).issubset(ids) or not chair['evidence_ids']:
             raise ValueError('Invalid chair')
+        if history is not None and (chair.get('winner_role') not in ['NONE',*judge_options] or (chair['action']=='APPROVE' and chair.get('winner_role')=='NONE')):
+            raise ValueError('Judge must identify its winning supporting argument')
         votes=[x for x in second if x['action']=='APPROVE']
         reject=[x for x in second if x['action']=='REJECT']
         veto=any(x['role'] in ('RISK','RISK_MANAGER') and x['action']=='REJECT' for x in second)
