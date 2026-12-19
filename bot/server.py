@@ -41,6 +41,13 @@ class ChartHandler(BaseHTTPRequestHandler):
                 self._ticker(parse_qs(parsed.query))
             elif parsed.path == "/api/paper":
                 self._json(snapshot())
+            elif parsed.path == "/api/time-machine":
+                # Optional research dependencies; existing server works without them.
+                try:
+                    from orbit.time_machine65_api import analyze as replay_plan
+                except ImportError as error:
+                    raise RuntimeError("Time Machine requires pandas and numpy") from error
+                self._json(replay_plan(parse_qs(parsed.query), ROOT / "perp"))
             elif parsed.path == "/api/strategy":
                 self._json(SCANNER.snapshot())
             elif parsed.path == "/api/strategy/coin":
