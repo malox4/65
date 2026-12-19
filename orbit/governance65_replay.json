@@ -1,0 +1,29 @@
+{
+  "adaptive": {
+    "start": 300,
+    "realized_ending": 300.9497788568994,
+    "closed": 122,
+    "wins": 55,
+    "open": 0,
+    "allocations": {
+      "10": 121,
+      "skipped": 26,
+      "20": 1
+    },
+    "realized_drawdown_pct": 1.1031641688497094,
+    "note": "H1 prior candidate outcomes, $10/20/30 nominal paper exposure, no leverage or liquidation, proxy pooled feedback only"
+  },
+  "flat10": {
+    "start": 300,
+    "realized_ending": 301.176294570034,
+    "closed": 122,
+    "wins": 55,
+    "open": 0,
+    "allocations": {
+      "10": 122,
+      "skipped": 26
+    },
+    "realized_drawdown_pct": 1.0281508360646485,
+    "note": "H1 prior candidate outcomes, $10/20/30 nominal paper exposure, no leverage or liquidation, proxy pooled feedback only"
+  }
+}
