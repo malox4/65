@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from bot import paper
+from bot.binance import Candle
 from bot.observe import outcome, simulate, summary
 from bot.research.indicators import Series
 from bot.signal_quality import confirmed, quote, signal_key
@@ -30,7 +31,7 @@ class FilterTests(unittest.TestCase):
         self.assertIsNotNone(quote(1, 100, 99.7, 100.5, strict=False))
 
     def test_stop_first_at_worse_open_and_window_dedup(self):
-        series = Series([(900, 100, 105, 97, 101, 0, 0), (1800, 96, 97, 95, 96, 0, 0)], 900)
+        series = Series([(900, 100, 105, 97, 100, 0, 0), (960, 96, 97, 95, 96, 0, 0)], 60)
         fill, risk, _ = quote(1, 100, 98, 104)
         self.assertEqual(outcome(series, 0, 1, fill, 98, 104, risk)[0], "stop")
         self.assertLess(outcome(series, 1, 1, fill, 98, 104, risk)[1], -1)
@@ -51,10 +52,14 @@ class PaperTests(unittest.TestCase):
                     item = {"symbol": "BTCUSDT", "side": 1, "pattern": "squeeze", "paperEligible": True,
                             "entryTime": when, "name": "squeeze", "letter": "A", "stop": 98, "target": 104,
                             "outcome": {"status": "active"}}
-                    board = {"updated": True, "strong": [item, item]}
+                    board = {"updated": when + 10, "strong": [item, item]}
                     account = paper._adopt_strategy(connection, paper._account(connection))
+                    bar = Candle("BTCUSDT", "1m", datetime.fromtimestamp(when, timezone.utc),
+                                 100, 101, 99, 100, 10,
+                                 datetime.fromtimestamp(when + 59.999, timezone.utc))
                     with patch.object(paper, "SCANNER", SimpleNamespace(snapshot=lambda: board)), patch.object(
-                            paper, "fetch_ticker", return_value={"lastPrice": "100"}):
+                            paper.time, "time", return_value=when + 70), patch.object(
+                            paper, "fetch_klines", return_value=[bar]):
                         paper._take_signals(connection, account)
                         position = paper._open_trade(connection)
                         self.assertIsNotNone(position)

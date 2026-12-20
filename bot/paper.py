@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from math import isfinite
 from pathlib import Path
 import sqlite3
 import threading
@@ -12,10 +13,11 @@ from bot.history import PAIRS
 from bot.signals import Bar, collect_scalps, impulse_against, pullback_setup
 from bot.strategy import HOLD_HOURS, LIMIT_WAIT_BARS, SCANNER
 from bot.universe import load_universe
-from bot.signal_quality import FEE, SLIPPAGE, quote, signal_key
+from bot.signal_quality import FEE, SLIPPAGE, signal_key
+from bot.execution import ENTRY_STEP, MARKET, MODEL_ID, entry_quote, exit_on_bar, unit_pnl
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "paper_confirmed_v2.db"
+DB_PATH = ROOT / "data" / "paper_spot_1m_v1.db"
 SYMBOL = "BTCUSDT"
 START_EQUITY = 2000.0
 MAX_LEVERAGE = 20.0
@@ -31,7 +33,7 @@ MIN_STOP_PCT = 0.0025
 MIN_REWARD_RATIO = 1.0
 LOSS_COOLDOWN_SECONDS = 5 * 60  # быстрее повтор после стопа
 SCALP_HOLD_SECONDS = HOLD_HOURS * 60 * 60
-STRATEGY_NAME = "confirmed-v2"
+STRATEGY_NAME = MODEL_ID
 DAY_TRADE_MAX = 20
 
 SCHEMA = """
@@ -39,7 +41,8 @@ CREATE TABLE IF NOT EXISTS account (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     equity REAL NOT NULL,
     day TEXT NOT NULL,
-    day_start REAL NOT NULL
+    day_start REAL NOT NULL,
+    strategy TEXT
 );
 CREATE TABLE IF NOT EXISTS trades (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +61,8 @@ CREATE TABLE IF NOT EXISTS trades (
     exit_price REAL,
     pnl REAL,
     signal_id TEXT UNIQUE,
-    entry_fee REAL
+    entry_fee REAL,
+    symbol TEXT NOT NULL DEFAULT 'BTCUSDT'
 );
 """
 
@@ -125,6 +129,7 @@ def snapshot() -> dict:
         "risk": RISK_FRACTION,
         "paused": PAUSED,
         "summary": summary,
+        "executionModel": MODEL_ID,
     }
 
 
@@ -135,7 +140,7 @@ def _summary(connection: sqlite3.Connection) -> dict:
         out[key] = {"n": 0, "target": 0, "stop": 0, "time": 0, "pnl": 0.0}
     for row in rows:
         reason = row["reason"] or ""
-        if reason.startswith(("микс", "confirmed-v2")):
+        if reason.startswith(("микс", "confirmed-v2", MODEL_ID)):
             key = "mix"
         elif reason.startswith(("объём", "SMC", "watch")):
             key = "volume"
@@ -191,12 +196,12 @@ def _step() -> None:
             position = _open_trade(connection)
         opens = _open_trades(connection)
         marks = {}
+        missing_market_data = False
         for position in opens:
-            mark, forming = _live(position["symbol"])
-            if mark is None or forming is None:
-                continue
-            marks[position["symbol"]] = mark
-            _manage(connection, position, forming, mark)
+            mark, complete = _manage_closed(connection, position, int(time.time()))
+            if mark is not None:
+                marks[position["symbol"]] = mark
+            missing_market_data |= not complete
         with _lock:
             _status["marks"] = marks
         opens = _open_trades(connection)
@@ -209,6 +214,8 @@ def _step() -> None:
             note = "Пауза: новых входов нет"
             if opens:
                 note += f". Веду {names} до стопа, цели или времени"
+        elif missing_market_data:
+            note = "Пробел в минутных свечах: новых входов нет"
         elif account["equity"] < MIN_EQUITY and not opens:
             note = "Счёт меньше 15 USDT. Новых входов нет"
         else:
@@ -226,66 +233,118 @@ def _step() -> None:
         connection.close()
 
 
-def _day_trades(connection: sqlite3.Connection) -> int:
-    """Сколько сделок открыто сегодня (UTC-день счёта)."""
-    day = _account(connection)["day"]
-    row = connection.execute(
-        "SELECT COUNT(*) AS n FROM trades WHERE opened_at >= ?",
-        (f"{day}T00:00:00+00:00",),
-    ).fetchone()
-    return int(row["n"] if row else 0)
+def _day_trades(connection: sqlite3.Connection, day: str | None = None) -> int:
+    """Count entries belonging to a single UTC date (not open positions)."""
+    day = day or _account(connection)["day"]
+    return connection.execute(
+        "SELECT COUNT(*) FROM trades WHERE opened_at >= ? AND opened_at < date(?, '+1 day')",
+        (day, day),
+    ).fetchone()[0]
+
+
+def _reserve_signal(
+    connection: sqlite3.Connection, item: dict, mark: float, plan: tuple, *,
+    entry_time: int,
+) -> bool:
+    """One short SQLite write transaction. Market-data I/O must happen before it."""
+    symbol, side = item["symbol"], item["side"]
+    signal_time = int(item["entryTime"])
+    key = signal_key(symbol, item["pattern"], side, signal_time)
+    fill, unit_risk, _ = plan
+    if not all(isfinite(x) and x > 0 for x in (mark, fill, unit_risk)):
+        return False
+
+    try:
+        with connection:
+            # Reserve the SQLite writer *before* reading portfolio state. A
+            # second worker must see the first worker's entries, fees and caps.
+            connection.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            filled_at = int(entry_time)
+            if not (signal_time + ENTRY_STEP == filled_at <= now < signal_time + 2 * ENTRY_STEP):
+                return False
+            if PAUSED:
+                return False
+            # Keep one authoritative UTC session; never use stale caller equity.
+            connection.execute(
+                "UPDATE account SET day = ?, day_start = equity WHERE id = 1 AND day <> ?",
+                (_stamp(now)[:10], _stamp(now)[:10]),
+            )
+            account = _account(connection)
+            equity = account["equity"]
+            if not isfinite(equity) or equity < MIN_EQUITY:
+                return False
+            if _day_trades(connection, _stamp(filled_at)[:10]) >= DAY_TRADE_MAX:
+                return False
+            opens = _open_trades(connection)
+            if len(opens) >= MAX_OPEN or any(p["symbol"] == symbol for p in opens):
+                return False
+            if _symbol_cooling(connection, symbol) or connection.execute(
+                "SELECT 1 FROM trades WHERE signal_id = ?", (key,),
+            ).fetchone():
+                return False
+            used = sum(p["notional"] for p in opens)
+            # Bound notional on equity *after* the entry fee. The risk budget
+            # uses quote's fee/slippage-adjusted unit loss; gaps can exceed it.
+            notional = min(
+                (equity * MAX_LEVERAGE - used) / (1 + TAKER_FEE * MAX_LEVERAGE),
+                equity * MAX_TRADE_LEVERAGE / (1 + TAKER_FEE * MAX_TRADE_LEVERAGE),
+                equity * RISK_FRACTION * fill / unit_risk,
+            )
+            if notional < 10:
+                return False
+            setup = {"side": "long" if side > 0 else "short", "stop": float(item["stop"]),
+                     "target": float(item["target"]), "time": filled_at,
+                     "text": f"{MODEL_ID} {item['letter']}: {item['name']}"}
+            _open(connection, account, setup, mark, symbol, when=_stamp(filled_at),
+                  fill=fill, notional=notional, signal_id=key, commit=False)
+            return True
+    except sqlite3.IntegrityError:
+        # A duplicate is a no-op (including its fee); unrelated constraints
+        # are not quietly interpreted as a duplicate.
+        if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (key,)).fetchone():
+            return False
+        raise
 
 
 def _take_signals(connection: sqlite3.Connection, account: dict) -> str:
-    """Only closed, qualified signals; one entry per symbol/pattern/side/bar."""
+    """Only model timely signals on the exact closed spot minute used by the replay."""
     board = SCANNER.snapshot()
     if not board["updated"]:
         return "Жду первый разбор рынка"
-    positions = _open_trades(connection)
-    busy = {position["symbol"] for position in positions}
-    used = sum(position["notional"] for position in positions)
     opened = []
-    now = int(time.time())
     for item in board["strong"]:
-        if len(busy) >= MAX_OPEN or _day_trades(connection) >= DAY_TRADE_MAX:
-            break
-        symbol, side = item["symbol"], item["side"]
-        when = int(item["entryTime"])
         if not item.get("paperEligible") or item.get("outcome", {}).get("status") != "active":
             continue
-        if not 0 <= now - when < 900 or symbol in busy or _symbol_cooling(connection, symbol):
+        symbol, signal_at = item["symbol"], int(item["entryTime"])
+        entry_at = signal_at + ENTRY_STEP
+        now = int(time.time())
+        seen = item.get("paperSeenAt", board["updated"])
+        if not signal_at <= seen < entry_at or not entry_at <= now < entry_at + ENTRY_STEP:
             continue
-        key = signal_key(symbol, item["pattern"], side, when)
-        if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (key,)).fetchone():
+        if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (
+            signal_key(symbol, item["pattern"], item["side"], signal_at),
+        )).fetchone():
             continue
-        stop, target = float(item["stop"]), float(item["target"])
         try:
-            mark = float(fetch_ticker(symbol, "spot")["lastPrice"])
-        except (RuntimeError, ValueError, KeyError):
+            candles = fetch_klines(symbol, "1m", 1, end_time=entry_at * 1000 - 1, market=MARKET)
+        except (RuntimeError, OSError, ValueError, KeyError):
             continue
-        plan = quote(side, mark, stop, target)
-        if plan is None:
+        if len(candles) != 1:
             continue
-        fill, unit_risk, _ = plan
-        account = _account(connection)
-        equity = account["equity"]
-        notional = min(equity * MAX_LEVERAGE - used, equity * MAX_TRADE_LEVERAGE,
-                       equity * RISK_FRACTION * fill / unit_risk)
-        if notional < 10:
+        candle = candles[0]
+        bar_time = int(candle.open_time.timestamp())
+        as_of = int(time.time())
+        if (int(candle.close_time.timestamp()) != bar_time + ENTRY_STEP - 1
+                or candle.close_time.timestamp() > as_of):
             continue
-        setup = {"side": "long" if side > 0 else "short", "stop": stop, "target": target,
-                 "time": now, "text": f"confirmed-v2 {item['letter']}: {item['name']}"}
-        try:
-            _open(connection, account, setup, mark, symbol, fill=fill, notional=notional, signal_id=key)
-        except sqlite3.IntegrityError:
-            connection.rollback()
-            if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (key,)).fetchone():
-                continue
-            raise
-        used += notional
-        busy.add(symbol)
-        opened.append(_pair(symbol))
-    return ("Новые бумажные позиции: " + ", ".join(opened)) if opened else "Слежу за подтверждёнными сигналами"
+        plan = entry_quote(signal_at, bar_time, candle.close, as_of, item["side"],
+                           float(item["stop"]), float(item["target"]))
+        if plan is not None and _reserve_signal(connection, item, candle.close, plan, entry_time=entry_at):
+            opened.append(_pair(symbol))
+    if opened:
+        return "Новые бумажные позиции: " + ", ".join(opened)
+    return "Слежу за подтверждёнными сигналами"
 
 
 def _limit_alive(symbol: str, side: str, entry: float, stop: float, since: int) -> bool:
@@ -515,6 +574,38 @@ def _pair(symbol: str) -> str:
     return symbol[:-4] + "/USDT" if symbol.endswith("USDT") else symbol
 
 
+def _manage_closed(connection, position, as_of):
+    """Replay only contiguous closed spot minutes; never step over a missing candle."""
+    entry_at = position["entryTime"]
+    timeout = entry_at + SCALP_HOLD_SECONDS
+    close_through = min(as_of // ENTRY_STEP * ENTRY_STEP, timeout)
+    count = (close_through - entry_at) // ENTRY_STEP
+    if count <= 0:
+        return position["entry"], True
+    try:
+        candles = fetch_klines(position["symbol"], "1m", count,
+                               end_time=close_through * 1000 - 1, market=MARKET)
+    except (RuntimeError, OSError, ValueError, KeyError):
+        return None, False
+    side = 1 if position["side"] == "long" else -1
+    mark = None
+    for index, candle in enumerate(candles):
+        start = int(candle.open_time.timestamp())
+        if (start != entry_at + index * ENTRY_STEP
+                or int(candle.close_time.timestamp()) != start + ENTRY_STEP - 1
+                or candle.close_time.timestamp() > close_through):
+            return mark, False
+        mark = candle.close
+        end = start + ENTRY_STEP
+        result = exit_on_bar(side, position["stop"], position["target"],
+                             candle.open, candle.high, candle.low, candle.close, timed=end >= timeout)
+        if result is not None:
+            status, price = result
+            _close(connection, position, status, price, when=_stamp(end))
+            return mark, True
+    return mark, len(candles) == count
+
+
 def _manage(connection: sqlite3.Connection, position: dict, bar: Bar, mark: float) -> None:
     probe = bar
     if bar.time <= position["entryTime"] + 60:
@@ -554,6 +645,7 @@ def _open(
     fee_rate: float | None = None,
     notional: float | None = None,
     signal_id: str | None = None,
+    commit: bool = True,
 ) -> None:
     equity = account["equity"]
     price = fill if fill is not None else mark * (1 + ENTRY_SLIPPAGE if setup["side"] == "long" else 1 - ENTRY_SLIPPAGE)
@@ -567,7 +659,7 @@ def _open(
     qty = notional / price
     leverage = notional / equity
     fee = notional * (TAKER_FEE if fee_rate is None else fee_rate)
-    connection.execute("UPDATE account SET equity = ? WHERE id = 1", (equity - fee,))
+    connection.execute("UPDATE account SET equity = equity - ? WHERE id = 1", (fee,))
     connection.execute(
         """
         INSERT INTO trades (
@@ -590,7 +682,8 @@ def _open(
             fee,
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
 
 
 def _close(connection: sqlite3.Connection, position: dict, status: str, price: float, when: str | None = None) -> None:
@@ -602,7 +695,11 @@ def _close(connection: sqlite3.Connection, position: dict, status: str, price: f
     entry_fee = position.get("entryFee")
     if entry_fee is None:
         entry_fee = position["notional"] * TAKER_FEE
-    pnl = gross - exit_fee - entry_fee
+    if position.get("reason", "").startswith(MODEL_ID):
+        pnl = position["qty"] * unit_pnl(1 if position["side"] == "long" else -1,
+                                          position["entry"], price)
+    else:
+        pnl = gross - exit_fee - entry_fee
     updated = connection.execute(
         """
         UPDATE trades
@@ -617,43 +714,35 @@ def _close(connection: sqlite3.Connection, position: dict, status: str, price: f
 
 
 def _adopt_strategy(connection: sqlite3.Connection, account: dict) -> dict:
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(account)")}
-    if "strategy" not in columns:
-        connection.execute("ALTER TABLE account ADD COLUMN strategy TEXT")
-    row = connection.execute("SELECT strategy FROM account WHERE id = 1").fetchone()
-    if row and row["strategy"] == STRATEGY_NAME:
-        return account
-    connection.execute(
-        "UPDATE account SET strategy = ?, equity = ?, day = ?, day_start = ? WHERE id = 1",
-        (STRATEGY_NAME, START_EQUITY, _today(), START_EQUITY),
-    )
-    connection.commit()
-    return {**account, "equity": START_EQUITY, "day": _today(), "day_start": START_EQUITY}
+    # Never reset money just because a label changed. The strategy series and
+    # its history live in their own database; a different series needs a new DB.
+    with connection:
+        connection.execute(
+            "UPDATE account SET strategy = ? WHERE id = 1 AND strategy IS NULL",
+            (STRATEGY_NAME,),
+        )
+        row = connection.execute("SELECT strategy FROM account WHERE id = 1").fetchone()
+        if not row or row["strategy"] != STRATEGY_NAME:
+            raise ValueError("Incompatible paper series; use a separate paper database")
+    return _account(connection)
 
 
 def _account(connection: sqlite3.Connection) -> dict:
     row = connection.execute("SELECT equity, day, day_start FROM account WHERE id = 1").fetchone()
     if row is None:
-        day = _today()
-        connection.execute(
-            "INSERT INTO account (id, equity, day, day_start) VALUES (1, ?, ?, ?)",
-            (START_EQUITY, day, START_EQUITY),
-        )
-        connection.commit()
-        return {"equity": START_EQUITY, "day": day, "day_start": START_EQUITY}
-    return {"equity": row["equity"], "day": row["day"], "day_start": row["day_start"]}
+        raise RuntimeError("Paper account not initialized")
+    return dict(row)
 
 
 def _roll_day(account: dict, connection: sqlite3.Connection) -> dict:
     today = _today()
-    if account["day"] == today:
-        return account
-    connection.execute(
-        "UPDATE account SET day = ?, day_start = ? WHERE id = 1",
-        (today, account["equity"]),
-    )
-    connection.commit()
-    return {**account, "day": today, "day_start": account["equity"]}
+    if account["day"] != today:
+        with connection:
+            connection.execute(
+                "UPDATE account SET day = ?, day_start = equity WHERE id = 1 AND day <> ?",
+                (today, today),
+            )
+    return _account(connection)
 
 
 def _open_trades(connection: sqlite3.Connection) -> list[dict]:
@@ -771,10 +860,24 @@ def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
-    connection.executescript(SCHEMA)
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(trades)")}
-    if "symbol" not in columns:
-        connection.execute("ALTER TABLE trades ADD COLUMN symbol TEXT NOT NULL DEFAULT 'BTCUSDT'")
+    try:
+        # Two fresh workers may open this same DB for the first time. Serialize
+        # DDL / seed row, including compatibility with early v2 schema.
+        with connection:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+            columns = {r[1] for r in connection.execute("PRAGMA table_info(trades)")}
+            if "symbol" not in columns:
+                connection.execute("ALTER TABLE trades ADD COLUMN symbol TEXT NOT NULL DEFAULT 'BTCUSDT'")
+            a_cols = {r[1] for r in connection.execute("PRAGMA table_info(account)")}
+            if "strategy" not in a_cols:
+                connection.execute("ALTER TABLE account ADD COLUMN strategy TEXT")
+            connection.execute(
+                "INSERT OR IGNORE INTO account (id, equity, day, day_start, strategy) VALUES (1, ?, ?, ?, ?)",
+                (START_EQUITY, _today(), START_EQUITY, STRATEGY_NAME),
+            )
+    except BaseException:
+        connection.close()
+        raise
     return connection
 
 

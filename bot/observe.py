@@ -13,14 +13,16 @@ import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from bot.execution import ENTRY_STEP, FEE, MARKET, MODEL_ID, SLIPPAGE, entry_quote, exit_on_bar, unit_pnl
 from bot.history import INTERVALS, KLINES
 from bot.research.indicators import Series
 from bot.research.patterns import Market, detect
-from bot.signal_quality import FEE, SLIPPAGE, confirmed, quote, signal_key
+from bot.signal_quality import confirmed, signal_key
 from bot.strategy import ENTRY_RANK, HOLD_HOURS, TARGET_R, check
 
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "SOLUSDT")
 INTERVALS_USED = ("15m", "1h", "4h")
+STEPS = {**INTERVALS, "1m": ENTRY_STEP}
 SECONDS_PER_DAY = 86400
 
 
@@ -36,7 +38,7 @@ def utc(value):
 
 
 def public_series(symbol, interval, start, end):
-    step = INTERVALS[interval]
+    step = STEPS[interval]
     cursor = start // step * step
     result = []
     while cursor + step <= end:
@@ -67,33 +69,43 @@ def public_series(symbol, interval, start, end):
         cursor = next_cursor
         if len(page) < 1000:
             break
-    expected = end // step
-    if len(result) < (end - start) // step - 1 or not result or result[-1][0] != (expected - 1) * step:
+    first_time = start // step * step
+    last_exclusive = end // step * step
+    if (not result or len(result) != (last_exclusive - first_time) // step or
+            result[0][0] != first_time or result[-1][0] != last_exclusive - step):
         raise ValueError(f"incomplete {symbol} {interval} history ({len(result)} candles)")
     if any(current[0] - previous[0] != step for previous, current in zip(result, result[1:])):
         raise ValueError(f"gap in {symbol} {interval} history")
     return Series(result, step)
 
 
-def outcome(series, start, side, fill, stop, target, unit_risk):
-    limit = HOLD_HOURS * 4
+def outcome(series, start, side, fill, stop, target, unit_risk, *, as_of=None):
+    """Score *post-entry* execution minutes only; never look past the cut-off."""
+    if series.step != ENTRY_STEP:
+        raise ValueError("needs closed 1m execution candles")
+    limit = HOLD_HOURS * 3600 // ENTRY_STEP
+    if start >= len(series):
+        return "open", None, None
+    expected = int(series.time[start])
     for i in range(start, min(len(series), start + limit)):
-        if side * (series.low[i] - stop if side == 1 else series.high[i] - stop) <= 0:
-            exit_price = min(series.open[i], stop) if side == 1 else max(series.open[i], stop)
-            status = "stop"
-        elif side * (series.high[i] - target if side == 1 else series.low[i] - target) >= 0:
-            exit_price, status = target, "target"
-        elif i == start + limit - 1:
-            exit_price, status = series.close[i], "time"
-        else:
-            continue
-        price = exit_price * (1 - side * SLIPPAGE)
-        pnl = side * (price - fill) - FEE * (fill + price)
-        return status, float(pnl / unit_risk), int(series.time[i]) + series.step
+        opened = int(series.time[i])
+        if as_of is not None and opened + ENTRY_STEP > as_of:
+            break
+        if opened != expected:
+            raise ValueError("gap in 1m execution history")
+        expected += ENTRY_STEP
+        result = exit_on_bar(side, stop, target, series.open[i], series.high[i],
+                             series.low[i], series.close[i], timed=(i == start + limit - 1))
+        if result is not None:
+            status, price = result
+            return status, float(unit_pnl(side, fill, price) / unit_risk), expected
     return "open", None, None
 
 
 def simulate(series, signals, start, end, strict):
+    """Apply signal decisions to an independently supplied closed 1m spot series."""
+    if series.step != ENTRY_STEP:
+        raise ValueError("needs closed 1m execution candles")
     selected = []
     seen = set()
     busy_until = start - 1
@@ -112,17 +124,21 @@ def simulate(series, signals, start, end, strict):
             continue
         seen.add(key)
         i = series.index.get(when)
-        if i is None:
-            continue  # next candle has not closed yet, or is after the observation cutoff
+        if i is None or when + ENTRY_STEP > end:
+            continue  # never substitute a late candle or trade beyond the cutoff
         side, stop = signal["side"], signal["stop"]
         target = signal["entry"] + side * TARGET_R * signal["risk"]
-        plan = quote(side, float(series.open[i]), stop, target, strict=strict)
+        plan = entry_quote(when, int(series.time[i]), float(series.close[i]), when + ENTRY_STEP,
+                           side, stop, target, strict=strict)
         if plan is None:
             continue
         fill, unit_risk, _ = plan
-        status, r, closed = outcome(series, i, side, fill, stop, target, unit_risk)
+        if i + 1 < len(series) and int(series.time[i + 1]) != when + ENTRY_STEP:
+            raise ValueError("missing first post-entry minute")
+        status, r, closed = outcome(series, i + 1, side, fill, stop, target, unit_risk, as_of=end)
         busy_until = closed if closed is not None else math.inf
         selected.append({"key": key, "symbol": signal["symbol"], "at": when,
+                         "filled_at": when + ENTRY_STEP, "fill": fill,
                          "pattern": signal["pattern"], "status": status, "r": r, "closed": closed})
     return selected
 
@@ -150,10 +166,10 @@ def run(start, end):
     if end <= start:
         return {"start": utc(start), "as_of": utc(end), "end": utc(requested_end), "status": "waiting"}
     first = start - 40 * SECONDS_PER_DAY
-    jobs = [(symbol, interval) for symbol in SYMBOLS for interval in INTERVALS_USED]
+    jobs = [(symbol, interval) for symbol in SYMBOLS for interval in (*INTERVALS_USED, "1m")]
     data, errors = {}, {}
     with ThreadPoolExecutor(max_workers=6) as workers:
-        futures = {job: workers.submit(public_series, *job, first, end) for job in jobs}
+        futures = {job: workers.submit(public_series, *job, start if job[1] == "1m" else first, end) for job in jobs}
         for (symbol, interval), future in futures.items():
             try:
                 data[symbol, interval] = future.result()
@@ -162,17 +178,19 @@ def run(start, end):
     baseline, improved, included = [], [], []
     if ("BTCUSDT", "15m") in data and ("BTCUSDT", "1h") in data:
         for symbol in SYMBOLS:
-            if any((symbol, interval) not in data for interval in INTERVALS_USED):
+            if any((symbol, interval) not in data for interval in (*INTERVALS_USED, "1m")):
                 continue
             s15, s1h, s4h = (data[symbol, interval] for interval in INTERVALS_USED)
             market = Market(symbol, s15, s1h, s4h, data["BTCUSDT", "15m"], data["BTCUSDT", "1h"])
             signals = [dict(s, symbol=symbol) for s in detect(market)]
-            baseline.extend(simulate(s15, signals, start, end, False))
-            improved.extend(simulate(s15, signals, start, end, True))
+            baseline.extend(simulate(data[symbol, "1m"], signals, start, end, False))
+            improved.extend(simulate(data[symbol, "1m"], signals, start, end, True))
             included.append(symbol)
     return {"start": utc(start), "as_of": utc(end), "end": utc(requested_end),
             "status": "ok" if len(included) == len(SYMBOLS) else "incomplete",
             "symbols": included, "errors": errors, "baseline": summary(baseline), "confirmed_v2": summary(improved),
+            "market": MARKET, "execution_model": MODEL_ID,
+            "execution_assumptions": "closed spot 1m, synthetic longs/shorts; no funding, liquidation or order-book fills",
             "fee_per_side": FEE, "slippage_per_side": SLIPPAGE}
 
 

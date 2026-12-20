@@ -1424,7 +1424,7 @@ function renderStatus(paper) {
       tile("Счёт", `${money(paper.equity)} USDT`, toneOf(total), `${signedMoney(total)} от ${money(paper.start)}`),
       tile("Сделок по миксу", mix ? String(mix.n) : "0", "", mix ? `цель ${mix.target} · стоп ${mix.stop} · время ${mix.time}` : ""),
       tile("Итог микса", mix ? `${signedMoney(mix.pnl)} USDT` : "—", mix ? toneOf(mix.pnl) : ""),
-      tile("Серия", "confirmed-v2", "", "отдельно от старого журнала"),
+      tile("Серия", escapeHtml(paper.executionModel || "confirmed-v2"), "", "отдельно от старого журнала"),
     );
   }
   hero.append(tiles);
