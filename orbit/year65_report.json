@@ -1,0 +1,317 @@
+{
+  "start": 300,
+  "ending_realized": 299.84676405066614,
+  "realized_return_pct": -0.05107864977795806,
+  "closed": 65,
+  "open": 0,
+  "wins": 28,
+  "realized_drawdown_pct": 0.8142907777281972,
+  "counts": {
+    "LEARNER_WAIT": 2651,
+    "council_candidates": 391,
+    "GATE_OR_COUNCIL_WAIT": 176,
+    "10": 65,
+    "PAPER_ENTER": 65
+  },
+  "quarter": {
+    "Q1": {
+      "opportunities": 694,
+      "entries": 21,
+      "pnl": -0.9454610759283772,
+      "closed": 21,
+      "wins": 8
+    },
+    "Q2": {
+      "opportunities": 786,
+      "entries": 6,
+      "pnl": -0.3426714221709166,
+      "closed": 6,
+      "wins": 2
+    },
+    "Q3": {
+      "opportunities": 844,
+      "entries": 8,
+      "pnl": 0.3042401560302346,
+      "closed": 8,
+      "wins": 4
+    },
+    "Q4": {
+      "opportunities": 568,
+      "entries": 30,
+      "pnl": 0.8306563927349788,
+      "closed": 30,
+      "wins": 14
+    }
+  },
+  "role_scores": {
+    "H1": {
+      "n": 54,
+      "correct": 28,
+      "approved": 19,
+      "positive_approved": 8,
+      "sum_approved_R": 2.657576567594636,
+      "correct_shrunk": 0.5172413793103449,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "H4": {
+      "n": 62,
+      "correct": 27,
+      "approved": 58,
+      "positive_approved": 25,
+      "sum_approved_R": 6.324383600139421,
+      "correct_shrunk": 0.4393939393939394,
+      "approval_win_shrunk": 0.43548387096774194,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "D1": {
+      "n": 63,
+      "correct": 26,
+      "approved": 61,
+      "positive_approved": 26,
+      "sum_approved_R": 4.181817610138288,
+      "correct_shrunk": 0.417910447761194,
+      "approval_win_shrunk": 0.4307692307692308,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "LONG": {
+      "n": 4,
+      "correct": 1,
+      "approved": 4,
+      "positive_approved": 1,
+      "sum_approved_R": -1.6156262408392896,
+      "correct_shrunk": 0.375,
+      "approval_win_shrunk": 0.375,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SHORT": {
+      "n": 61,
+      "correct": 27,
+      "approved": 61,
+      "positive_approved": 27,
+      "sum_approved_R": 7.957104332281348,
+      "correct_shrunk": 0.4461538461538462,
+      "approval_win_shrunk": 0.4461538461538462,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "SCALPER": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SKEPTIC": {
+      "n": 2,
+      "correct": 2,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.6666666666666666,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "RISK": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "STRUCTURE": {
+      "n": 21,
+      "correct": 10,
+      "approved": 21,
+      "positive_approved": 10,
+      "sum_approved_R": 5.372380596090636,
+      "correct_shrunk": 0.48,
+      "approval_win_shrunk": 0.48,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "NEWS_FLOW": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SCANNER": {
+      "n": 61,
+      "correct": 27,
+      "approved": 61,
+      "positive_approved": 27,
+      "sum_approved_R": 7.957104332281331,
+      "correct_shrunk": 0.4461538461538462,
+      "approval_win_shrunk": 0.4461538461538462,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "NEWS_MONITOR": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "ENTRY_TIMER": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "EXIT_PLANNER": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "TIME_MACHINE": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "BUDGET_MANAGER": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "RISK_MANAGER": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "ORDER_REVIEW": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "PRICE_ALERTS": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "FUNDAMENTAL_ANALYST": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "DISCLOSURES_TRACKER": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "JUDGE": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "SUPERBRAIN": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "LEARNING_ASSISTANT": {
+      "n": 65,
+      "correct": 28,
+      "approved": 65,
+      "positive_approved": 28,
+      "sum_approved_R": 6.34147809144206,
+      "correct_shrunk": 0.43478260869565216,
+      "approval_win_shrunk": 0.43478260869565216,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    }
+  },
+  "shadows": 13697,
+  "opportunities": 2892,
+  "coins": 90,
+  "covered_coins": 92,
+  "model": "deterministic historical rule roles, not paid model requests"
+}
