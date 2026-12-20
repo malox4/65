@@ -40,20 +40,41 @@ def clean_minutes(x,t):
     if not np.isfinite(x).all().all() or (x[[1,2,3,4]]<=0).any().any() or (x[[5,7,10]]<0).any().any() or (x[10]>x[7]).any() or (x[2]<x[[1,3,4]].max(axis=1)).any() or (x[3]>x[[1,2,4]].min(axis=1)).any():raise ValueError('Invalid OHLCV')
     return x
 
-def direction_vote(votes,threshold=.5):
-    """Strict >50% of ALL 50, including abstention in denominator by default."""
+def enabled_rule_ids(active_rules=None):
+    """An explicit subset, never an accidental auto-prune."""
+    if active_rules is None:
+        return RULES
+    names=tuple(active_rules)
+    if not names or not all(isinstance(n,str) for n in names) or len(set(names))!=len(names) or not set(names)<=set(RULES):
+        raise ValueError("Strategy profile must contain unique, known, nonempty rule IDs")
+    active=set(names)
+    return tuple(k for k in RULES if k in active)
+
+def load_strategy_profile(path):
+    doc=json.loads(Path(path).read_text())
+    if doc.get("version")!=1 or doc.get("mode")!="PAPER_ONLY" or not isinstance(doc.get("active"),list):
+        raise ValueError("Expected a version 1 PAPER_ONLY strategy profile")
+    return enabled_rule_ids(doc["active"])
+
+def direction_vote(votes,threshold=.5,active_rules=None):
+    """Strict majority of the chosen roster, including active-rule abstentions."""
     if set(votes)!=set(RULES) or len(votes)!=50 or any(v not in (-1,0,1) for v in votes.values()):
         raise ValueError('Require all 50 unique strategy ballots')
     if not math.isfinite(threshold) or not .5<=threshold<=1:raise ValueError('Threshold must be in [.5,1]')
-    long=sum(v==1 for v in votes.values());short=sum(v==-1 for v in votes.values())
-    # .5 means strict majority. Higher thresholds require at least that fraction.
-    needed=max(26,math.ceil(threshold*50))
+    roster=enabled_rule_ids(active_rules)
+    selected={k:votes[k] for k in roster}
+    long=sum(v==1 for v in selected.values());short=sum(v==-1 for v in selected.values())
+    total=len(roster)
+    needed=max(total//2+1,math.ceil(threshold*total))
     d=1 if long>=needed else -1 if short>=needed else 0
-    return dict(direction=d,decision={1:'LONG',-1:'SHORT',0:'WAIT'}[d],long=long,short=short,abstain=50-long-short,
-        required=needed,total=50,votes={k:{1:'LONG',-1:'SHORT',0:'ABSTAIN'}[int(v)] for k,v in votes.items()},
+    result=dict(direction=d,decision={1:'LONG',-1:'SHORT',0:'WAIT'}[d],long=long,short=short,abstain=total-long-short,
+        required=needed,total=total,votes={k:{1:'LONG',-1:'SHORT',0:'ABSTAIN'}[int(v)] for k,v in selected.items()},
         note='Raw correlated strategy signals; agreement is not probability or expected profitability.')
+    if active_rules is not None:
+        result["excluded"]=[k for k in RULES if k not in selected]
+    return result
 
-def scan(minutes,btc_minutes,symbol,t,tick,tf=60,threshold=.5):
+def scan(minutes,btc_minutes,symbol,t,tick,tf=60,threshold=.5,active_rules=None):
     t=timestamp(t)
     if tf not in TF or (t.value//60_000_000_000)%tf:raise ValueError('Selected native timeframe is not closed at this hour')
     if not math.isfinite(tick) or tick<=0:raise ValueError('Positive venue tick required')
@@ -65,7 +86,7 @@ def scan(minutes,btc_minutes,symbol,t,tick,tf=60,threshold=.5):
     delta=2*a[10].values/np.maximum(a[7].values,1e-12)-1
     rules,_=fifty(arr(a),tick,symbol.upper(),arr(z),delta,context,tf)
     if set(rules)!=set(RULES):raise ValueError('Incomplete 50-rule library')
-    return dict(asof=t.isoformat(),symbol=symbol.upper(),tf=tf,**direction_vote({k:int(v[-1]) for k,v in rules.items()},threshold))
+    return dict(asof=t.isoformat(),symbol=symbol.upper(),tf=tf,**direction_vote({k:int(v[-1]) for k,v in rules.items()},threshold,active_rules))
 
 def candidate_plans(bars,t,d,tick,policy=Policy(),active=()):
     """Generate bounded ATR / structure / R-multiple proposals from prior hourly bars.
@@ -146,13 +167,13 @@ def exit_debate(candidates,d,call=None):
     except Exception as exc:
         return dict(decision='WAIT',reason='Invalid/incomplete exit debate',error=type(exc).__name__,first=first,second=second)
 
-def run(minutes,btc_minutes,bars,symbol,t,tick,tf=60,threshold=.5,policy=Policy(),active=(),events=(),call=None,learning=None,govern_db=None,mentors=False,mentor_events=None):
+def run(minutes,btc_minutes,bars,symbol,t,tick,tf=60,threshold=.5,policy=Policy(),active=(),events=(),call=None,learning=None,govern_db=None,mentors=False,mentor_events=None,active_rules=None):
     """No upper-stage decision before direction and exit consensus."""
     t=timestamp(t)
     out=dict(symbol=symbol.upper(),asof=t.isoformat(),execution='PAPER_ONLY',status='WAIT')
-    stage=scan(minutes,btc_minutes,symbol,t,tick,tf,threshold);out['direction_committee']=stage
+    stage=scan(minutes,btc_minutes,symbol,t,tick,tf,threshold,active_rules);out['direction_committee']=stage
     if not stage['direction']:
-        out['reason']='No strict majority of all 50 strategies';return out
+        out['reason']='No required majority of enabled strategies';return out
     d=stage['direction']
     # No entry from a future quote or mismatching market feed.
     raw=clean_minutes(minutes,t)
@@ -178,7 +199,7 @@ def main():
     a.add_argument('symbol');a.add_argument('asof');a.add_argument('--minute-csv',required=True);a.add_argument('--btc-minute-csv',required=True)
     a.add_argument('--tick',type=float,required=True);a.add_argument('--tf',type=int,default=60,choices=TF);a.add_argument('--threshold',type=float,default=.5)
     a.add_argument('--db',default='committee65.sqlite');a.add_argument('--astra',action='store_true');a.add_argument('--max-dollars',type=float,default=10.)
-    a.add_argument('--mentors',action='store_true');a.add_argument('--mentor-events');a.add_argument('--learning-advice');a.add_argument('--events')
+    a.add_argument('--strategy-profile');a.add_argument('--mentors',action='store_true');a.add_argument('--mentor-events');a.add_argument('--learning-advice');a.add_argument('--events')
     x=a.parse_args();t=timestamp(x.asof);m=read_minutes(x.minute_csv);b=read_minutes(x.btc_minute_csv)
     hour=aggregate(clean_minutes(m,t),1,60)[[1,2,3,4]].rename(columns={1:'open',2:'high',3:'low',4:'close'})
     model=None
@@ -187,6 +208,7 @@ def main():
         model=Astra(max_calls=70 if x.mentors else 58,max_dollars=x.max_dollars)
     db=journal(x.db)
     result=run(m,b,hour,x.symbol,t,x.tick,x.tf,x.threshold,call=model,govern_db=db,mentors=x.mentors,mentor_events=x.mentor_events,
+               active_rules=load_strategy_profile(x.strategy_profile) if x.strategy_profile else None,
         learning=json.loads(Path(x.learning_advice).read_text()) if x.learning_advice else None,
         events=json.loads(Path(x.events).read_text()) if x.events else ())
     if 'upper_council' in result:result['ticket']=save_ticket(db,result['upper_council'])
