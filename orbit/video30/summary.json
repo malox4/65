@@ -1,0 +1,38 @@
+{
+  "frozen": {
+    "wallet": 171.41277516462802,
+    "equity": 171.41277516462802,
+    "pnl": -128.58722483537198,
+    "max_intraminute_stress_drawdown_pct": 46.23069728713788,
+    "closed": 111,
+    "wins": 29,
+    "open": 0,
+    "rejected": 176,
+    "cross_stress_events": 0,
+    "open_positions": []
+  },
+  "filtered": {
+    "wallet": 305.93003503005616,
+    "equity": 305.93003503005616,
+    "pnl": 5.93003503005616,
+    "max_intraminute_stress_drawdown_pct": 3.1495996465247487,
+    "closed": 5,
+    "wins": 2,
+    "open": 0,
+    "rejected": 2,
+    "cross_stress_events": 0,
+    "open_positions": []
+  },
+  "pepe": {
+    "wallet": 247.04526816653038,
+    "equity": 247.04526816653038,
+    "pnl": -52.95473183346962,
+    "max_intraminute_stress_drawdown_pct": 25.446157408428345,
+    "closed": 53,
+    "wins": 15,
+    "open": 0,
+    "rejected": 67,
+    "cross_stress_events": 0,
+    "open_positions": []
+  }
+}

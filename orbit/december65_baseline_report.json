@@ -1,0 +1,60 @@
+{
+  "independent_all_signals": {
+    "signals": 1936,
+    "open": 13,
+    "closed": 1923,
+    "wins": 694,
+    "win_rate_pct": 36.08944357774311,
+    "mean_net_pct": -0.10183708209059572,
+    "pf": 0.9013238236634615,
+    "by_trigger": {
+      "pullback": {
+        "closed": 1857,
+        "wins": 660,
+        "win_rate_pct": 35.54119547657512,
+        "mean_net_pct": -0.11231998912786985,
+        "pf": 0.8920951086023007
+      },
+      "sweep": {
+        "closed": 66,
+        "wins": 34,
+        "win_rate_pct": 51.515151515151516,
+        "mean_net_pct": 0.19311380227634672,
+        "pf": 1.2469216909774077
+      }
+    },
+    "by_direction": {
+      "-1": {
+        "closed": 1115,
+        "wins": 436,
+        "win_rate_pct": 39.10313901345292,
+        "mean_net_pct": 0.1961721379969618,
+        "pf": 1.1926563438527062
+      },
+      "1": {
+        "closed": 808,
+        "wins": 258,
+        "win_rate_pct": 31.93069306930693,
+        "mean_net_pct": -0.5130750528797374,
+        "pf": 0.511847319174308
+      }
+    }
+  },
+  "account": {
+    "start": 300,
+    "ending_realized": 256.34135089271484,
+    "realized_return_pct": -14.55288303576172,
+    "realized_drawdown_pct": 14.552883035761718,
+    "open": 0,
+    "open_symbols": [],
+    "counts": {
+      "risk_or_rr": 1911,
+      "entered": 18,
+      "overlap": 7
+    },
+    "closed": 18,
+    "wins": 4,
+    "win_rate_pct": 22.22222222222222,
+    "profit_factor": 0.29938651318686643
+  }
+}

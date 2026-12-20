@@ -1,0 +1,245 @@
+{
+  "coins": [
+    "TRX",
+    "BTC",
+    "BNB",
+    "ETH",
+    "SOL",
+    "LTC",
+    "LINK",
+    "WLFI",
+    "DOGE",
+    "XLM",
+    "XRP",
+    "ASTER",
+    "ATOM",
+    "ETC",
+    "HBAR",
+    "ADA",
+    "AVAX",
+    "AAVE",
+    "ICP",
+    "1000PEPE"
+  ],
+  "cohort_start": "2026-11-01 00:00:00+00:00",
+  "cohort_end": "2026-12-01 00:00:00+00:00",
+  "followup_end": "2026-12-19 00:00:00+00:00",
+  "raw_candidates": 2325,
+  "paired": 955,
+  "baseline_sl": 701,
+  "baseline_tp": 254,
+  "baseline_open": 0,
+  "later_tp": 550,
+  "same_minute": 0,
+  "later_tp_before_45": 363,
+  "median_recovery_hours": 21.025,
+  "median_mae_later_tp_pct": 2.8781723849328253,
+  "max_mae_later_tp_pct": 30.819339895773012,
+  "stopped_not_later_tp": 151,
+  "by_coin": {
+    "1000PEPE": {
+      "paired": 46,
+      "sl": 31,
+      "tp": 15,
+      "later_tp": 31,
+      "later_tp_before_45": 15,
+      "median_recovery_hours": 15.1,
+      "max_mae_pct": 20.265787840527306
+    },
+    "AAVE": {
+      "paired": 61,
+      "sl": 44,
+      "tp": 17,
+      "later_tp": 36,
+      "later_tp_before_45": 28,
+      "median_recovery_hours": 15.216666666666665,
+      "max_mae_pct": 46.95163104611923
+    },
+    "ADA": {
+      "paired": 28,
+      "sl": 18,
+      "tp": 10,
+      "later_tp": 10,
+      "later_tp_before_45": 6,
+      "median_recovery_hours": 24.875,
+      "max_mae_pct": 38.76529477196885
+    },
+    "ASTER": {
+      "paired": 37,
+      "sl": 28,
+      "tp": 9,
+      "later_tp": 25,
+      "later_tp_before_45": 14,
+      "median_recovery_hours": 30.316666666666666,
+      "max_mae_pct": 41.54014999085421
+    },
+    "ATOM": {
+      "paired": 51,
+      "sl": 36,
+      "tp": 15,
+      "later_tp": 33,
+      "later_tp_before_45": 27,
+      "median_recovery_hours": 15.25,
+      "max_mae_pct": 40.88135593220339
+    },
+    "AVAX": {
+      "paired": 39,
+      "sl": 29,
+      "tp": 10,
+      "later_tp": 23,
+      "later_tp_before_45": 15,
+      "median_recovery_hours": 16.616666666666667,
+      "max_mae_pct": 39.49957488157416
+    },
+    "BNB": {
+      "paired": 71,
+      "sl": 58,
+      "tp": 13,
+      "later_tp": 37,
+      "later_tp_before_45": 29,
+      "median_recovery_hours": 14.716666666666667,
+      "max_mae_pct": 42.56045888219525
+    },
+    "BTC": {
+      "paired": 40,
+      "sl": 33,
+      "tp": 7,
+      "later_tp": 26,
+      "later_tp_before_45": 22,
+      "median_recovery_hours": 15.208333333333332,
+      "max_mae_pct": 46.20897978342301
+    },
+    "DOGE": {
+      "paired": 54,
+      "sl": 40,
+      "tp": 14,
+      "later_tp": 27,
+      "later_tp_before_45": 19,
+      "median_recovery_hours": 28.7,
+      "max_mae_pct": 43.10958904109589
+    },
+    "ETC": {
+      "paired": 28,
+      "sl": 16,
+      "tp": 12,
+      "later_tp": 12,
+      "later_tp_before_45": 10,
+      "median_recovery_hours": 12.116666666666667,
+      "max_mae_pct": 41.06690508120996
+    },
+    "ETH": {
+      "paired": 24,
+      "sl": 18,
+      "tp": 6,
+      "later_tp": 12,
+      "later_tp_before_45": 6,
+      "median_recovery_hours": 33.38333333333333,
+      "max_mae_pct": 44.531288359989105
+    },
+    "HBAR": {
+      "paired": 26,
+      "sl": 20,
+      "tp": 6,
+      "later_tp": 17,
+      "later_tp_before_45": 7,
+      "median_recovery_hours": 31.766666666666666,
+      "max_mae_pct": 32.36351189457471
+    },
+    "ICP": {
+      "paired": 138,
+      "sl": 108,
+      "tp": 30,
+      "later_tp": 90,
+      "later_tp_before_45": 50,
+      "median_recovery_hours": 12.291666666666666,
+      "max_mae_pct": 49.65384615384616
+    },
+    "LINK": {
+      "paired": 97,
+      "sl": 71,
+      "tp": 26,
+      "later_tp": 63,
+      "later_tp_before_45": 47,
+      "median_recovery_hours": 26.05,
+      "max_mae_pct": 38.30589533707348
+    },
+    "LTC": {
+      "paired": 19,
+      "sl": 11,
+      "tp": 8,
+      "later_tp": 8,
+      "later_tp_before_45": 6,
+      "median_recovery_hours": 17.208333333333332,
+      "max_mae_pct": 40.514099366967194
+    },
+    "SOL": {
+      "paired": 64,
+      "sl": 49,
+      "tp": 15,
+      "later_tp": 38,
+      "later_tp_before_45": 17,
+      "median_recovery_hours": 43.15833333333333,
+      "max_mae_pct": 42.929627178469
+    },
+    "TRX": {
+      "paired": 34,
+      "sl": 24,
+      "tp": 10,
+      "later_tp": 10,
+      "later_tp_before_45": 10,
+      "median_recovery_hours": 58.275,
+      "max_mae_pct": 20.938133083995638
+    },
+    "WLFI": {
+      "paired": 29,
+      "sl": 16,
+      "tp": 13,
+      "later_tp": 14,
+      "later_tp_before_45": 13,
+      "median_recovery_hours": 58.81666666666666,
+      "max_mae_pct": 87.606394021175
+    },
+    "XLM": {
+      "paired": 23,
+      "sl": 16,
+      "tp": 7,
+      "later_tp": 13,
+      "later_tp_before_45": 8,
+      "median_recovery_hours": 23.766666666666666,
+      "max_mae_pct": 36.98230733549798
+    },
+    "XRP": {
+      "paired": 46,
+      "sl": 35,
+      "tp": 11,
+      "later_tp": 25,
+      "later_tp_before_45": 14,
+      "median_recovery_hours": 43.63333333333333,
+      "max_mae_pct": 48.27475267433443
+    }
+  },
+  "stop": {
+    "wallet": 123.9068050993229,
+    "equity": 123.9068050993229,
+    "pnl": -176.0931949006771,
+    "max_intraminute_stress_drawdown_pct": 61.27902824864007,
+    "closed": 186,
+    "wins": 48,
+    "open": 0,
+    "rejected": 2139,
+    "cross_stress_events": 0,
+    "open_positions": []
+  },
+  "tp_only": {
+    "wallet": 0.3987483252839752,
+    "equity": 0.3987483252839752,
+    "pnl": -299.601251674716,
+    "max_intraminute_stress_drawdown_pct": 99.90107585852354,
+    "closed": 27,
+    "wins": 24,
+    "open": 0,
+    "rejected": 2298,
+    "cross_stress_events": 1,
+    "open_positions": []
+  }
+}
