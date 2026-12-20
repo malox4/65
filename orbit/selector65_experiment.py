@@ -12,8 +12,9 @@ import numpy as np
 import pandas as pd
 from orbit import fleet65 as fleet
 from orbit.selector65 import dt, replay, load
+from orbit.committee65 import enabled_rule_ids, load_strategy_profile
 
-def count_votes(snapshot):
+def count_votes(snapshot,active_rules=None):
     """One vote per legacy rule; conflicting timeframe votes abstain."""
     rules = defaultdict(list)
     for frame in snapshot["frames"].values():
@@ -22,14 +23,15 @@ def count_votes(snapshot):
                 rules[key].append(value)
     if len(rules) != 50:
         raise ValueError("Expected the full 50 original proxy rules")
+    roster=set(rules) if active_rules is None else {"legacy:"+k for k in enabled_rule_ids(active_rules)}
     unique = [next(iter(seq)) if len(seq := {v for v in signs if v}) == 1 else 0
-              for signs in rules.values()]
+              for k,signs in rules.items() if k in roster]
     return dict(long=unique.count(1), short=unique.count(-1), abstain=unique.count(0))
 
 def quorum(v, side, mode):
     n = v["long"] if side > 0 else v["short"]
     active = v["long"] + v["short"]
-    return n >= 35 if mode == "strict" else active >= 20 and 10*n >= 7*active
+    return n >= math.ceil(.7*(active+v["abstain"])) if mode == "strict" else active >= 20 and 10*n >= 7*active
 
 def zone_pick(plans, *, structural=False, entry_tol=.0025, target_tol=.004):
     """Find a compact entry/target cluster with support across >=2 timeframes.
@@ -86,7 +88,7 @@ def zone_outcome(x,t,plan,snap,coin,end):
                 frames=snap["aligned_frames"],libraries=snap["aligned_libraries"])
 
 def per_coin(args):
-    root,coin,tick,start,end,opportunities=args
+    root,coin,tick,start,end,opportunities,active_rules=args
     x=fleet.read_archive(root,coin,end)
     btc=x if coin=="BTC" else fleet.read_archive(root,"BTC",end)
     series=fleet.rule_series(x,btc,coin,tick)
@@ -99,8 +101,8 @@ def per_coin(args):
         for hour in range(0,24,4):
             t=day+pd.Timedelta(hours=hour)
             snap=fleet.direction_snapshot(series,t)
-            v=count_votes(snap)
-            side=1 if v["long"]>=35 else -1 if v["short"]>=35 else 0
+            v=count_votes(snap,active_rules)
+            side=1 if quorum(v,1,"strict") else -1 if quorum(v,-1,"strict") else 0
             strict_scan.append(dict(symbol=coin,t=t.isoformat(),**v))
             if not side: continue
             # Quorum determines direction. Recompute supporting frames for it.
@@ -118,7 +120,7 @@ def per_coin(args):
         side=int(orig["plan"]["direction"])
         # Preserve baseline direction to isolate the experimental filter.
         direction_agrees=side==snap["direction"] and snap["qualified"]
-        v=count_votes(snap)
+        v=count_votes(snap,active_rules)
         groups={}
         if direction_agrees:
             ref=float(x.iloc[x.index.get_loc(t)-1][4])
@@ -161,7 +163,7 @@ def with_context(r, meta, events, mode):
 
 def key(r): return r["t"],r["symbol"],r["id"]
 
-def run(root,source,out,start,end,workers,event_path):
+def run(root,source,out,start,end,workers,event_path,active_rules=None):
     base=load(source,start,end)
     ticks=pd.read_csv(Path(root)/"orbit/universe100.csv").set_index("symbol").tick
     events=json.loads(Path(event_path).read_text()) if event_path else []
@@ -171,18 +173,19 @@ def run(root,source,out,start,end,workers,event_path):
     audit=[]; strict_scan=[]; strict_trades=[]
     coins=sorted({p.name.split("USDT-")[0] for p in (Path(root)/"minute_daily").glob("*-2026-12-01.zip")})
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures={pool.submit(per_coin,(root,s,float(ticks.get(s,1e-8)),pd.Timestamp(start),pd.Timestamp(end),by[s])):s for s in coins}
+        futures={pool.submit(per_coin,(root,s,float(ticks.get(s,1e-8)),pd.Timestamp(start),pd.Timestamp(end),by[s],active_rules)):s for s in coins}
         from concurrent.futures import as_completed
         for f in as_completed(futures):
             result,scans,qualified=f.result()
             audit+=result; strict_scan+=scans; strict_trades+=qualified
             print(futures[f],len(result),flush=True)
     meta={r["key"]:r for r in audit}
-    arms={"baseline":base,"strict_full_scan_zone_structure":strict_trades,"strict_35":[r for r in base if meta[key(r)]["strict"]],
+    quota="strict_35" if active_rules is None else "strict_profile_70"
+    arms={"baseline":base,"strict_full_scan_zone_structure":strict_trades,quota:[r for r in base if meta[key(r)]["strict"]],
           "active_70_min20":[r for r in base if meta[key(r)]["active"]]}
     for name in ("zones","zones_structure"):
         arms[name]=[m["zones"][name] for m in audit if name in m["zones"]]
-        arms["strict_35_"+name]=[m["zones"][name] for m in audit if m["strict"] and name in m["zones"]]
+        arms[quota+"_"+name]=[m["zones"][name] for m in audit if m["strict"] and name in m["zones"]]
     for name in ("liquidity","btc_liquidity","sourced_events"):
         arms[name]=[r for r in base if with_context(r,meta[key(r)],events,name)]
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
@@ -204,7 +207,8 @@ def run(root,source,out,start,end,workers,event_path):
                 max_agree_direction=max((m["votes"]["long"] if b["plan"]["direction"]>0 else m["votes"]["short"])
                                         for b in base for m in [meta[key(b)]]),
                 strict_full_windows=len(strict_scan),strict_full_max_votes=max(max(m["long"],m["short"]) for m in strict_scan),
-                strict_full_quorum_passes=sum(max(m["long"],m["short"])>=35 for m in strict_scan),
+                strict_full_required=math.ceil(.7*len(enabled_rule_ids(active_rules))),
+                strict_full_quorum_passes=sum(quorum(m,1,"strict") or quorum(m,-1,"strict") for m in strict_scan),
                 event_coverage=events,limits=["diagnostic ablations replay upstream-approved opportunities; strict_full_scan also scans every market/window independently",
                 "existing Python proxies, not TradingView execution or LLM debate","entry/target cluster members are native timeframe proposals, not independent analyst votes",
                 "volume proxy is not live depth; no comprehensive point-in-time unlock/news/mentions feed"],
@@ -217,5 +221,6 @@ if __name__=="__main__":
     for k in ("archive","source","out","start","end"):p.add_argument("--"+k,required=True)
     p.add_argument("--workers",type=int,default=5)
     p.add_argument("--events")
+    p.add_argument("--strategy-profile")
     a=p.parse_args()
-    run(a.archive,a.source,a.out,dt(a.start),dt(a.end),a.workers,a.events)
+    run(a.archive,a.source,a.out,dt(a.start),dt(a.end),a.workers,a.events,load_strategy_profile(a.strategy_profile) if a.strategy_profile else None)
