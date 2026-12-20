@@ -48,16 +48,16 @@ def pooled_votes(series,t):
     return {k:next(iter(ballots[k])) if len(ballots[k])==1 else 0 for k in RULES}
 
 def segment(t):
-    return "nov_fit" if t<SPLIT else "nov_check" if t<SELECTION_END else "dec_observed"
+    return "nov_fit" if t<SPLIT else "nov_check" if t<SELECTION_END else "dec_observed" if t<REFERENCE_END else "dec_forward"
 
 def coin_worker(args):
-    archive,s,tick=args
-    x=F.read_archive(archive,s,REFERENCE_END)
-    btc=x if s=="BTC" else F.read_archive(archive,"BTC",REFERENCE_END)
+    archive,s,tick,end=args
+    x=F.read_archive(archive,s,end)
+    btc=x if s=="BTC" else F.read_archive(archive,"BTC",end)
     series=legacy_series(x,btc,s,tick)
     a=x[[1,2,3,4]].values
     outcomes=[]
-    for t in pd.date_range(REF_START,REFERENCE_END-pd.Timedelta(hours=4),freq="4h"):
+    for t in pd.date_range(REF_START,end-pd.Timedelta(hours=4),freq="4h"):
         i=x.index.get_loc(t)
         votes=pooled_votes(series,t)
         group=segment(t)
@@ -73,7 +73,7 @@ def coin_worker(args):
                 if r>.015:continue
                 q=dict(direction=side,risk_frac=r,rr=rr,entry_type="MARKET",horizon=240,wait=0,mode="FIXED")
                 o=F.simulate_batch((window/c[-1])[None,:,:],q)
-                cache[side,variant]=float(o["net"][0])/(r+COST)
+                cache[side,variant]=float(o["net"][0]/(r+COST))
         outcomes.append(dict(symbol=s,t=t.isoformat(),segment=group,votes=votes,
                              references={f"{k[0]}:{k[1]}":v for k,v in cache.items()}))
     return outcomes
@@ -81,7 +81,7 @@ def coin_worker(args):
 def metric(rows):
     if not rows:return dict(n=0,days=0,coins=0,mean_net_r=None,wins=0)
     return dict(n=len(rows),days=len({r[1] for r in rows}),coins=len({r[2] for r in rows}),
-                mean_net_r=sum(r[0] for r in rows)/len(rows),wins=sum(r[0]>0 for r in rows))
+                mean_net_r=float(sum(r[0] for r in rows)/len(rows)),wins=sum(bool(r[0]>0) for r in rows))
 
 def enough(x):
     return x["n"]>=MIN_TRADES and x["days"]>=MIN_DAYS and x["coins"]>=MIN_COIN_GROUPS
@@ -114,7 +114,7 @@ def assess(outcomes):
         rules.append(dict(strategy=k,status=flag,raw_nonzero=dict(activity[k]),**parts))
     return rules
 
-def vote_replay(outcomes,rules):
+def vote_replay(outcomes,rules,segment_name="dec_observed"):
     """Only direction opportunities. Uniform exits are not full council portfolio."""
     active={r["strategy"] for r in rules if r["status"]=="active_confirmed"}
     not_disabled={r["strategy"] for r in rules if not r["status"].startswith("disabled_")}
@@ -124,7 +124,7 @@ def vote_replay(outcomes,rules):
         needed=math.ceil(.7*len(profile))
         all_passes=defaultdict(list)
         for row in outcomes:
-            if row["segment"]!="dec_observed" or not profile:continue
+            if row["segment"]!=segment_name or not profile:continue
             long=sum(row["votes"][k]==1 for k in profile);short=sum(row["votes"][k]==-1 for k in profile)
             side=1 if long>=needed else -1 if short>=needed else 0
             if side: all_passes[row["t"]].append((max(long,short),row["symbol"],side,row))
@@ -133,27 +133,36 @@ def vote_replay(outcomes,rules):
         selected=[sorted(x,key=lambda r:(-r[0],r[1]))[0] for x in all_passes.values()]
         nets=[r["references"][f"{side}:fixed"] for _,_,side,r in selected if f"{side}:fixed" in r["references"]]
         report.append(dict(profile=name,total=len(profile),required=needed if profile else None,
-                           exact_windows=len(selected),matched_outcomes=len(nets),wins=sum(x>0 for x in nets),
-                           mean_net_r=sum(nets)/len(nets) if nets else None))
+                           exact_windows=len(selected),matched_outcomes=len(nets),wins=sum(bool(x>0) for x in nets),
+                           mean_net_r=float(sum(nets)/len(nets)) if nets else None))
     return report
 
-def run(archive,out,workers):
+def run(archive,out,workers,end=REFERENCE_END):
+    if not REFERENCE_END<=end<=pd.Timestamp("2027-01-01T00:00Z") or end!=end.normalize():
+        raise ValueError("Use an exclusive whole-UTC-day end from Dec 20 to Jan 1")
+
     archive=Path(archive);out=Path(out);out.mkdir(parents=True,exist_ok=True)
     ticks=pd.read_csv(archive/"orbit/universe100.csv").set_index("symbol").tick
     coins=sorted({p.name.split("USDT-")[0] for p in (archive/"minute_daily").glob("*-2026-12-01.zip")})
     if len(coins)!=20:raise ValueError("Expected frozen Fleet20 archive")
     rows=[]
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        fs={pool.submit(coin_worker,(archive,c,float(ticks.get(c,1e-8)))):c for c in coins}
+        fs={pool.submit(coin_worker,(archive,c,float(ticks.get(c,1e-8)),end)):c for c in coins}
         for f in as_completed(fs):
-            result=f.result();rows.extend(result);print(fs[f],len(result),flush=True)
+            result=f.result();rows.extend(result)
+            snapshot=out/"market_checkpoints";snapshot.mkdir(exist_ok=True)
+            file=snapshot/(fs[f]+".json")
+            tmp=file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(result,separators=(",",":"),allow_nan=False))
+            tmp.replace(file)
+            print(fs[f],len(result),flush=True)
     with (out/"ballots.jsonl").open("w") as f:
         for row in rows:f.write(json.dumps(row,separators=(",",":"),allow_nan=False)+"\n")
     rules=assess(rows)
     summary=dict(periods=dict(nov_fit="[Nov 10, Nov 20)",nov_check="[Nov 20, Dec 01)",dec_observed="[Dec 01, Dec 20) UTC"),
         coverage=coins,scans=len(rows),criteria=dict(min_trades=MIN_TRADES,min_days=MIN_DAYS,min_coins=MIN_COIN_GROUPS,net_r_margin=.05,
         required_passing_protocols=list(PROTOCOLS),roundtrip_cost=COST),counts=dict(Counter(r["status"] for r in rules)),
-        comparison=vote_replay(rows,rules),rules=rules)
+        comparison=vote_replay(rows,rules),forward_comparison=vote_replay(rows,rules,"dec_forward") if end>REFERENCE_END else None,rules=rules)
     profile=dict(version=1,mode="PAPER_ONLY",source="Fleet20 November split only; December observational",
                  active=[r["strategy"] for r in rules if not r["status"].startswith("disabled_")],
                  excluded={r["strategy"]:r["status"] for r in rules if r["status"].startswith("disabled_")})
@@ -174,4 +183,7 @@ def run(archive,out,workers):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archive",required=True);p.add_argument("--out",required=True);p.add_argument("--workers",type=int,default=5)
-    a=p.parse_args();run(a.archive,a.out,a.workers)
+    p.add_argument("--evaluation-end",default=REFERENCE_END.isoformat())
+    a=p.parse_args()
+    end=pd.Timestamp(a.evaluation_end)
+    run(a.archive,a.out,a.workers,end.tz_localize("UTC") if end.tzinfo is None else end.tz_convert("UTC"))
