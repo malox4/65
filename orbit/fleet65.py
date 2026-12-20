@@ -23,13 +23,13 @@ MINUTE=pd.Timedelta(minutes=1)
 # Never introduce real trades or guaranteed probabilities.
 MISSING_ROLES={'NEWS_FLOW','NEWS_MONITOR','FUNDAMENTAL_ANALYST','DISCLOSURES_TRACKER'}
 
-def read_archive(root,coin):
+def read_archive(root,coin,end=END):
     root=Path(root)
-    files=[root/'minute'/f'{coin}USDT-1m-2026-11.zip']+[root/'minute_daily'/f'{coin}USDT-1m-2026-12-{k:02d}.zip' for k in range(1,19)]
+    files=[root/'minute'/f'{coin}USDT-1m-2026-11.zip']+[root/'minute_daily'/f'{coin}USDT-1m-2026-12-{k:02d}.zip' for k in range(1,(end-TEST).days+1)]
     if not all(p.is_file() for p in files):raise ValueError(f'{coin}: missing daily or monthly archive')
     x=pd.concat([pd.read_csv(p,header=0,usecols=[0,1,2,3,4,5,7,10]) for p in files],ignore_index=True)
     x.columns=[0,1,2,3,4,5,7,10];x.index=pd.to_datetime(x[0],unit='ms',utc=True)
-    if not x.index.equals(pd.date_range(pd.Timestamp('2026-11-01',tz='UTC'),END-MINUTE,freq='min')) or not np.isfinite(x).all().all() or (x[[1,2,3,4]]<=0).any().any() or (x[2]<x[[1,3,4]].max(axis=1)).any() or (x[3]>x[[1,2,4]].min(axis=1)).any():raise ValueError(f'{coin}: invalid/incomplete candles')
+    if not x.index.equals(pd.date_range(pd.Timestamp('2026-11-01',tz='UTC'),end-MINUTE,freq='min')) or not np.isfinite(x).all().all() or (x[[1,2,3,4]]<=0).any().any() or (x[2]<x[[1,3,4]].max(axis=1)).any() or (x[3]>x[[1,2,4]].min(axis=1)).any():raise ValueError(f'{coin}: invalid/incomplete candles')
     return x.drop(columns=0)
 
 def frames_for(x):
@@ -258,10 +258,11 @@ def prepare_trade(x,t,plan,snap,decision,mode):
        aligned=snap['aligned_frames'],direction_qualified=snap['qualified'],judge=decision['status'])
 
 def run_coin(args):
-    root,coin,tick=args
-    x=read_archive(root,coin);btc=read_archive(root,'BTC');series=rule_series(x,btc,coin,tick)
+    root,coin,tick,*bounds=args
+    start,end=bounds if bounds else (TEST,END)
+    x=read_archive(root,coin,end);btc=read_archive(root,'BTC',end);series=rule_series(x,btc,coin,tick)
     results=[];audit=[]
-    for day in pd.date_range(TEST,END-MINUTE,freq='D'):
+    for day in pd.date_range(start,end-MINUTE,freq='D'):
         # Multiple chronological intraday scans; stop considering new
         # entries after the first simulated filled trade for that coin/day.
         done=False
@@ -314,7 +315,7 @@ def rank_universe(observations,minimum=20):
     x['selection_score']=.5*x.liquidity_score+.3*x.volatility_score+.2*x.activity_score
     return x.sort_values(['selection_score','symbol'],ascending=[False,True]).to_dict('records')
 
-def portfolio(rows,max_positions=3,equity=START):
+def portfolio(rows,max_positions=3,equity=START,end=END):
     """Superbrain deterministic portfolio budget, chronological simulated fills.
     Preallocate at signal (only known quality); actual outcomes settle at exit.
     Max 3 simultaneous open/reserved tickets, per-trade 0.5% and 1/3 equity
@@ -336,17 +337,20 @@ def portfolio(rows,max_positions=3,equity=START):
         # Reserve also for unfilled orders through their max wait (known).
         release=r['exit_time'] if r['filled'] else (pd.Timestamp(r['t'])+WAIT[r['tf']]*MINUTE).isoformat()
         active.append(dict(row=r,notional=notional,pnl=notional*r['net'],release=release))
-    settle(END.isoformat())
+    settle(end.isoformat())
     return dict(start=equity,wallet=wallet,pnl=wallet-equity,return_pct=(wallet/equity-1)*100,
       closed=len(trades),wins=sum(t['pnl_usd']>0 for t in trades),win_rate=sum(t['pnl_usd']>0 for t in trades)/len(trades) if trades else None,
       realized_wallet_drawdown_pct=dd*100,rejected_capacity=rejected,open=len(active)),trades
 
-def run(root,out,workers):
+def run(root,out,workers,start=TEST,end=END):
+    if not (TEST <= start < end <= pd.Timestamp('2027-01-01',tz='UTC')) or start != start.normalize() or end != end.normalize():
+        raise ValueError('Provide whole UTC days in December 2026, with an exclusive end')
+
     root=Path(root);out=Path(out);out.mkdir(parents=True,exist_ok=True)
     coins=sorted({p.name.split('USDT-')[0] for p in (root/'minute_daily').glob('*-2026-12-01.zip')})
     if len(coins)<20:raise ValueError('Need at least 20 coins with complete archives')
     ticks=pd.read_csv(root/'orbit/universe100.csv').set_index('symbol').tick
-    inputs=[(str(root),coin,float(ticks.get(coin,1e-8))) for coin in coins]
+    inputs=[(str(root),coin,float(ticks.get(coin,1e-8)),start,end) for coin in coins]
     rows=[];audit=[]
     with ProcessPoolExecutor(workers) as pool:
         futures={pool.submit(run_coin,a):a[1] for a in inputs}
@@ -368,8 +372,8 @@ def run(root,out,workers):
         return dict(opportunities=len(rs),closed=len(f),wins=int((v>0).sum()),win_rate=float((v>0).mean()) if len(v) else None,
             average_net_pct=float(v.mean()*100) if len(v) else None,fixed_100_notional_independent_pnl=float(v.sum()*100),
             reasons=dict(Counter(r['reason'] for r in rs)),scenario_switches=sum(r['scenario'].startswith('PLAN_B') for r in f))
-    p1,tr1=portfolio(forced);p2,tr2=portfolio(council)
-    report=dict(start=TEST.isoformat(),end_exclusive=END.isoformat(),coins=coins,days=18,
+    p1,tr1=portfolio(forced,end=end);p2,tr2=portfolio(council,end=end)
+    report=dict(start=start.isoformat(),end_exclusive=end.isoformat(),coins=coins,days=(end-start).days,
       screened_coin_days=len({(r['symbol'],r['t'][:10]) for r in audit}),scan_count=len(audit),rules_per_tf=92,timeframes=list(TF),rule_evaluations=len(audit)*92*len(TF),
       candidate_models=sum(r['candidate_count'] for r in audit),direction_pass=sum(r['direction_qualified'] for r in audit),
       judge_pass=len(council),forced_shadow=shadow(forced),council_shadow=shadow(council),
@@ -385,5 +389,7 @@ def run(root,out,workers):
     print(json.dumps(report,indent=2),flush=True)
 
 if __name__=='__main__':
-    a=argparse.ArgumentParser();a.add_argument('--archive',required=True);a.add_argument('--out',default='orbit/fleet65_results');a.add_argument('--workers',type=int,default=5);x=a.parse_args()
-    run(x.archive,x.out,x.workers)
+    a=argparse.ArgumentParser();a.add_argument('--archive',required=True);a.add_argument('--out',default='orbit/fleet65_results');a.add_argument('--workers',type=int,default=5)
+    a.add_argument('--start',default=TEST.isoformat());a.add_argument('--end',default=END.isoformat(),help='Exclusive UTC date')
+    x=a.parse_args()
+    run(x.archive,x.out,x.workers,pd.Timestamp(x.start,tz='UTC') if len(x.start)==10 else pd.Timestamp(x.start).tz_convert('UTC'),pd.Timestamp(x.end,tz='UTC') if len(x.end)==10 else pd.Timestamp(x.end).tz_convert('UTC'))
