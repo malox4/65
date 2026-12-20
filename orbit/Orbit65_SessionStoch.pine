@@ -1,0 +1,46 @@
+//@version=6
+indicator("Orbit65 NY Session Stochastic Research", overlay=true)
+rr = input.float(10.0, "Illustrative reward / risk", minval=0.1)
+if not (timeframe.isminutes and timeframe.multiplier == 5)
+    runtime.error("Use a 5-minute chart")
+string tz = "America/New_York"
+bool active = not na(time(timeframe.period, "0930-1600:23456", tz))
+bool firstBar = active and hour(time,tz)==9 and minute(time,tz)==30
+float k = ta.sma(ta.stoch(close, high, low, 5), 3)
+float d = ta.sma(k, 3)
+bool up = ta.crossover(k, 20)
+bool down = ta.crossunder(k, 80)
+var int side = 0
+var bool fired = false
+var float edge = na
+var int priorTime = na
+var float stop = na
+var float target = na
+bool buy = false
+bool sell = false
+if barstate.isconfirmed
+    if firstBar
+        side := close > open ? 1 : close < open ? -1 : 0
+        fired := false
+        edge := side==1 ? low : high
+        stop := na
+        target := na
+    else if not active or na(priorTime) or time-priorTime!=300000
+        side := 0
+    else if side!=0
+        edge := side==1 ? math.min(edge,low) : math.max(edge,high)
+    if active and not fired and side!=0 and (side==1 ? up : down)
+        float distance = side*(close-edge)
+        if distance>0
+            stop := edge
+            target := close+side*rr*distance
+            buy := side==1 and target>0
+            sell := side==-1 and target>0
+            fired := true
+    priorTime := time
+plotshape(buy, title="Research LONG", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small)
+plotshape(sell, title="Research SHORT", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small)
+plot(active?stop:na, "Illustrative stop", color=color.red, style=plot.style_linebr)
+plot(active?target:na, "Illustrative target (signal close, not fill)", color=color.green, style=plot.style_linebr)
+alertcondition(buy,"Research LONG","Orbit65 NY Stochastic LONG candidate, not a trade order")
+alertcondition(sell,"Research SHORT","Orbit65 NY Stochastic SHORT candidate, not a trade order")
