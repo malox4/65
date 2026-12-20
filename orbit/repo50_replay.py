@@ -67,7 +67,7 @@ def load_universe():
         if len(covers)%20==0:print('scanned',len(covers),flush=True)
     return rows,cache,covers,counts
 
-def run(rows,cache,adaptive=False):
+def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"):
     equity=peak=300.;dd=0.;active={};queue=[];labels=[];learn=defaultdict(list);seq=0
     db=sqlite3.connect(':memory:');trades=[];decisions=[];c=Counter()
     from orbit.coin_learning65 import CoinMemory
@@ -94,6 +94,21 @@ def run(rows,cache,adaptive=False):
         c['candidates']+=1
         key=(r['coin'],r['d']);seen_coins.add(key)
         coin_state=memory.assess(key,t) if adaptive else {'status':'PASS','n':0,'score':0.}
+        if retained_knowledge is not None:
+            # Deliberately retrospective: frozen end-of-period prior, not an OOS test.
+            # No duplicated historical labels. Fresh trade loss pauses still apply.
+            prior=retained_knowledge.get(f'{key[0]}:{key[1]}',{})
+            fresh=coin_state
+            if retained_mode=='frozen':
+                status=('RETAINED_EXCLUDE' if prior.get('status')!='PASS' else
+                        'COIN_PAUSE' if fresh['status']=='COIN_PAUSE' else 'PASS')
+            elif retained_mode=='feedback':
+                # A losing prior execution is evidence only when prior coin history is also weak.
+                blocked=(prior.get('actual_n',0)>0 and prior.get('actual_R',0)<0
+                         and prior.get('status')!='PASS')
+                status='RETAINED_LOSS_EXCLUDE' if blocked else fresh['status']
+            else:raise ValueError('Unknown learned replay mode')
+            coin_state={**prior,'status':status,'retrospective_prior':True,'current_replay':fresh}
         d=r['d'];son=[k for k,v in r['groups'].items() if v==d];opp=[k for k,v in r['groups'].items() if v==-d]
         hist=[learn[k][-150:] for k in son if len(learn[k])>=20]
         # Equal family weighting, conservative shrink; not a calibrated probability.
@@ -137,7 +152,7 @@ def run(rows,cache,adaptive=False):
         c[why]+=1
         decisions.append(dict(t=t.isoformat(),coin=r['coin'],direction=d,decision=why,score=score,coin_learning=json.dumps(coin_state),votes=json.dumps(r['votes']),families=json.dumps(r['groups'])))
     settle(END)
-    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,END),adaptive=adaptive,coin_status={f'{k[0]}:{k[1]}':memory.assess(k,END) for k in sorted(seen_coins)} if adaptive else {}),trades,decisions
+    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,END),adaptive=adaptive,retrospective=retained_knowledge is not None,retained_mode=retained_mode if retained_knowledge is not None else None,coin_status={f'{k[0]}:{k[1]}':memory.assess(k,END) for k in sorted(seen_coins)} if adaptive else {}),trades,decisions
 
 if __name__=='__main__':
     import argparse

@@ -1,0 +1,2 @@
+coin,d,entry,stop,target,votes,groups,t,end,pnl,equity,notional,status,changes
+COMP,-1,10.9,11.027030260612957,10.582424348467608,"{'bos_retest': -1, 'volume_reversal': 1, 'brake': 1, 'tape': 1, 'matic': 1, 'sessions_margin': -1, 'repo_3_bars3': 1, 'ten_3_bars3': 1, 'orbit_momentum': -1, 'orbit_revert': 1, 'orbit_breakout': -1}","{'structure': -1, 'figures': 0, 'reaction': 1, 'trend': -1, 'flow': 0, 'mean': 1, 'relative': 0, 'session': -1}",2026-12-14T23:00:00+00:00,2026-12-15T07:00:00+00:00,15.435813289737547,315.43581328973755,400.0,TP,1
