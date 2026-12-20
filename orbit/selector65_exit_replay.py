@@ -15,7 +15,7 @@ def run(archive,source,out,start,end):
     fixed=[r for r in load(source,start,end) if r["plan"]["mode"]=="FIXED"]
     by=defaultdict(list)
     for r in fixed:by[r["symbol"]].append(r)
-    arms={k:[] for k in ("fixed_original","no_time_limit","stall_next_open","stall_with_fee_be")}
+    arms={k:[] for k in ("fixed_original","no_time_limit","fee_be_only","stall_next_open","stall_60m","stall_120m","stall_with_fee_be","stall_or_invalidation")}
     rejected=Counter()
     for sym, rows in by.items():
         x=fleet.read_archive(archive,sym,pd.Timestamp(end))
@@ -37,7 +37,11 @@ def run(archive,source,out,start,end):
             arms["fixed_original"].append(r)
             for name, extras in (
                 ("no_time_limit",dict(stall_window=None)),
+                ("fee_be_only",dict(stall_window=None,break_even_after_r=1.0)),
                 ("stall_next_open",dict(stall_window=30)),
+                ("stall_60m",dict(stall_window=60)),
+                ("stall_120m",dict(stall_window=120)),
+                ("stall_or_invalidation",dict(stall_window=30,invalidation_price=levels["entry_price"]+.75*(levels["stop_price"]-levels["entry_price"]))),
                 ("stall_with_fee_be",dict(stall_window=30,break_even_after_r=1.0)),
             ):
                 test=simulate_stall_exit(path.itertuples(index=False,name=None),timestamps=path.index,**levels,**extras)
