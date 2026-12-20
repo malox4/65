@@ -1,0 +1,49 @@
+{
+  "margin_mode": true,
+  "modeled_extra_cost_rate": 0.0006,
+  "start": 300,
+  "ending_realized": 300.0,
+  "realized_return_pct": 0.0,
+  "closed": 0,
+  "open": 0,
+  "wins": 0,
+  "realized_drawdown_pct": 0.0,
+  "counts": {
+    "LEARNER_WAIT": 2651,
+    "council_candidates": 465,
+    "GATE_OR_COUNCIL_WAIT": 241
+  },
+  "quarter": {
+    "Q1": {
+      "opportunities": 694
+    },
+    "Q2": {
+      "opportunities": 786
+    },
+    "Q3": {
+      "opportunities": 844
+    },
+    "Q4": {
+      "opportunities": 568
+    }
+  },
+  "role_scores": {},
+  "mode": "ARCHIVED_H1_PAPER_REPLAY",
+  "source": "existing Binance futures OHLCV, not TradingView live",
+  "leverage": 20,
+  "min_margin": 20,
+  "min_notional": 400,
+  "risk_fraction": 0.01,
+  "aggregate_risk_fraction": 0.03,
+  "max_positions": 3,
+  "margin_cap_fraction": 0.5,
+  "actual_funding": false,
+  "actual_mark_liquidation": false,
+  "actual_model_api": false,
+  "new_5m_strategy": false,
+  "coverage_symbols": 90,
+  "candidate_groups": 2892,
+  "drawdown_type": "realized balance only",
+  "assumptions": "0.16% round-trip modeled commission + 0.04% slippage reserve + 0.02% funding stress per closed position; no exchange liquidation emulation",
+  "profit_factor": null
+}

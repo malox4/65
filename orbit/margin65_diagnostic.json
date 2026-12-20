@@ -1,0 +1,46 @@
+{
+  "mode": "DIAGNOSTIC_ONLY_FIXED_PRIOR_ATTEMPTS_NO_NEW_COUNCIL",
+  "attempts": 465,
+  "risk_fail": 457,
+  "net_rr_fail": 33,
+  "risk_and_rr_fail": 25,
+  "median_planned_loss_usd": 8.060888994532895,
+  "min_planned_loss_usd": 2.4866222782076743,
+  "max_planned_loss_usd": 14.793645409708311,
+  "risk_sensitivity": [
+    {
+      "risk_pct": 1.0,
+      "entries": 0,
+      "closed": 0,
+      "open": 0,
+      "wins": 0,
+      "ending": 300.0,
+      "pnl": 0.0,
+      "realized_dd_pct": 0.0,
+      "pf": null
+    },
+    {
+      "risk_pct": 2.0,
+      "entries": 13,
+      "closed": 13,
+      "open": 0,
+      "wins": 8,
+      "ending": 339.6473162429852,
+      "pnl": 39.6473162429852,
+      "realized_dd_pct": 5.366696515692334,
+      "pf": 2.390371926047997
+    },
+    {
+      "risk_pct": 3.0,
+      "entries": 30,
+      "closed": 30,
+      "open": 0,
+      "wins": 12,
+      "ending": 315.8608466435997,
+      "pnl": 15.8608466435997,
+      "realized_dd_pct": 16.884773843179566,
+      "pf": 1.1234623031269506
+    }
+  ],
+  "note": "Same prior eligible candidates, one per symbol/timestamp ordered by original attempt rank. Other hard gates retained, new council/learner feedback not replayed, no actual funding/mark liquidation. Aggregate 3% cap fixed. Not a replacement for full replay."
+}
