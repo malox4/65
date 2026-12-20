@@ -71,8 +71,14 @@ def context_metrics(x, btc, t):
     return dict(prior_quote_volume=float(w[7].sum()),reference_close=float(w[4].iloc[-1]),btc_ret_4h=float(np.expm1(b[-1]-b[0])),
                 btc_corr_5m_4h=corr)
 
+def structure_at_planned_entry(plan,frame,ref,side):
+    if plan["stop_basis"]!="STRUCTURE":
+        return False
+    bound=(frame["low"]-.15*frame["atr"])/ref if side==1 else (frame["high"]+.15*frame["atr"])/ref
+    return (1+plan["offset"])*(1-side*plan["risk_frac"])*side <= bound*side
+
 def zone_outcome(x,t,plan,snap,coin,end):
-    outcome = fleet.prepare_trade(x,t,plan,snap,{"symbol":coin},"COUNCIL")
+    outcome = fleet.prepare_trade(x,t,plan,snap,{"symbol":coin,"status":"JUDGE_PASS","opinions":[]},"COUNCIL")
     filled=bool(outcome["filled"])
     release=dt(outcome["exit_time"]) if filled else t.to_pydatetime()+pd.Timedelta(minutes=plan["wait"]).to_pytimedelta()
     return dict(t=t.to_pydatetime(),symbol=coin,id=plan["id"],plan=plan,release=release,filled=filled,
@@ -104,7 +110,7 @@ def per_coin(args):
             snap["aligned_libraries"]=sum(sum(f["by_library"][k]["vote"]==side for f in snap["frames"].values())>=2 for k in ("legacy","mentor","video"))
             ref=float(x.iloc[x.index.get_loc(t)-1][4])
             rated=fleet.evaluate_candidates(fleet.proposals(snap,ref,tick,window=(24-hour)*60),fleet.history_paths(x,t))
-            z=zone_pick([p for p in rated if p["stop_basis"]=="STRUCTURE"],structural=True)
+            z=zone_pick([p for p in rated if structure_at_planned_entry(p,snap["frames"][p["tf"]],ref,side)],structural=True)
             if z: strict_trades.append(zone_outcome(x,t,z["plan"],snap,coin,end))
     for orig in opportunities:
         t=pd.Timestamp(orig["t"])
@@ -119,10 +125,7 @@ def per_coin(args):
             paths=fleet.history_paths(x,t)
             proposals=fleet.proposals(snap,ref,tick,window=(24-t.hour)*60)
             for p in proposals:
-                if p.get("stop_basis")=="STRUCTURE":
-                    f=snap["frames"][p["tf"]]
-                    bound=(f["low"]-.15*f["atr"])/ref if side==1 else (f["high"]+.15*f["atr"])/ref
-                    p["structural_anchor"]=(1+p["offset"])*(1-side*p["risk_frac"])*side <= bound*side
+                p["structural_anchor"]=structure_at_planned_entry(p,snap["frames"][p["tf"]],ref,side)
             rated=fleet.evaluate_candidates(proposals,paths)
             for name,struct in [("zones",False),("zones_structure",True)]:
                 pool=[p for p in rated if not struct or p.get("structural_anchor",False)]
