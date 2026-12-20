@@ -29,11 +29,11 @@ def votes_at(r,i):
     return {k:int(v[i]) for k,v in r.items() if v[i]}
 def groups(v):
     return {k:int(np.sign(sum(v.get(j,0) for j in keys.split()))) for k,keys in FAMILIES.items()}
-def load_universe():
-    btc=raw('perp','BTC').loc['2026-09-01':];ticks=pd.read_csv('orbit/universe100.csv').set_index('symbol').tick.to_dict()
+def load_universe(data_start='2026-09-01',candidate_start='2026-11-01',start_at=START,end_at=END):
+    btc=raw('perp','BTC').loc[data_start:]; btc_regime=np.sign((btc[4]/btc[4].rolling(48).mean()-1).where(lambda x:abs(x)>.005,0));ticks=pd.read_csv('orbit/universe100.csv').set_index('symbol').tick.to_dict()
     rows=[];covers={};cache={};counts=Counter()
     for p in sorted(Path('perp').glob('*.json')):
-        s=p.stem; x=raw('perp',s).loc['2026-09-01':]
+        s=p.stem; x=raw('perp',s).loc[data_start:]
         # Do not fill or bridge missing bars. Use last contiguous suffix aligned with BTC.
         b=btc.reindex(x.index);valid=np.isfinite(x[[1,2,3,4,5,7,10]]).all(axis=1)&np.isfinite(b[[1,2,3,4,5,7]]).all(axis=1)
         bad=np.flatnonzero(~valid.to_numpy()); j=int(bad[-1]+1) if len(bad) else 0
@@ -43,12 +43,13 @@ def load_universe():
         a=arr(x);ba=arr(b); delta=2*x[10].to_numpy()/np.maximum(x[7].to_numpy(),1e-12)-1
         tick=float(ticks.get(s,1e-8));r,A=fifty(a,tick,s,ba,delta)
         covers[s]=len(x);b=x[[1,2,3,4]].rename(columns={1:'open',2:'high',3:'low',4:'close'});f=features(b);cache[s]=(b,f)
-        ts=x.index; o,h,l,c=a[:,1:5].T
+        ts=x.index; o,h,l,c=a[:,1:5].T; regimes=btc_regime.reindex(ts).fillna(0).astype(int).to_numpy()
+        candidate_begin=pd.Timestamp(candidate_start,tz='UTC')
         for i in range(300,len(a)-1):
             t=ts[i+1]
-            if t<pd.Timestamp('2026-11-01',tz='UTC') or t>=END:continue
+            if t<candidate_begin or t>=end_at:continue
             v=votes_at(r,i);g=groups(v)
-            if t>=START:counts.update(v.keys())
+            if t>=start_at:counts.update(v.keys())
             d=int(np.sign(sum(g.values())))
             if d==0 or sum(x==d for x in g.values())<2:continue
             e=o[i+1];stop=e-d*max(.004*e,1.2*A[i]);target=e+d*2.5*abs(e-stop)
@@ -63,11 +64,11 @@ def load_universe():
                 fill=(min(stop,o[idx]) if d==1 else max(stop,o[idx])) if is_sl else target
                 end=ts[idx]+H;net=d*(fill/e-1)-.0022;R=net/(abs(stop-e)/e+.0022)
             else:end=None;R=None
-            rows.append(dict(t=t,coin=s,d=d,entry=e,stop=stop,target=target,votes=v,groups=g,shadow_end=end,R=R,flow=float(delta[i])))
+            rows.append(dict(t=t,coin=s,d=d,entry=e,stop=stop,target=target,votes=v,groups=g,shadow_end=end,R=R,flow=float(delta[i]),regime=int(regimes[i])))
         if len(covers)%20==0:print('scanned',len(covers),flush=True)
     return rows,cache,covers,counts
 
-def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"):
+def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen",start_at=START,end_at=END,save_decisions=True):
     equity=peak=300.;dd=0.;active={};queue=[];labels=[];learn=defaultdict(list);seq=0
     db=sqlite3.connect(':memory:');trades=[];decisions=[];c=Counter()
     from orbit.coin_learning65 import CoinMemory
@@ -90,7 +91,7 @@ def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"
         t=r['t'];settle(t)
         if r['shadow_end'] is not None and (not adaptive or memory.begin((r['coin'],r['d']))):heapq.heappush(labels,(r['shadow_end'],seq,r))
         elif adaptive and r['shadow_end'] is None:memory.begin((r['coin'],r['d']))
-        if t<START:continue
+        if t<start_at:continue
         c['candidates']+=1
         key=(r['coin'],r['d']);seen_coins.add(key)
         coin_state=memory.assess(key,t) if adaptive else {'status':'PASS','n':0,'score':0.}
@@ -100,6 +101,11 @@ def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"
             prior=retained_knowledge.get(f'{key[0]}:{key[1]}',{})
             fresh=coin_state
             if retained_mode=='frozen':
+                status=('RETAINED_EXCLUDE' if prior.get('status')!='PASS' else
+                        'COIN_PAUSE' if fresh['status']=='COIN_PAUSE' else 'PASS')
+            elif retained_mode=='annual_regime':
+                regime_prior=retained_knowledge.get(f'{key[0]}:{key[1]}:{r["regime"]}',{})
+                prior=regime_prior if regime_prior.get('status')=='PASS' else prior
                 status=('RETAINED_EXCLUDE' if prior.get('status')!='PASS' else
                         'COIN_PAUSE' if fresh['status']=='COIN_PAUSE' else 'PASS')
             elif retained_mode=='feedback':
@@ -120,7 +126,7 @@ def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"
         pol=Policy(equity=equity,risk_fraction=.02,aggregate_risk_fraction=.03,max_notional_fraction=10,min_margin=20,extra_cost_rate=.0006)
         if r['coin'] in active:why='OVERLAP'
         elif coin_state['status']!='PASS':why=coin_state['status']
-        elif n>=20 and score>.05 and win>=.35 and len(son)>len(opp):
+        elif equity>0 and n>=20 and score>.05 and win>=.35 and len(son)>len(opp):
             sizing=risk(p,pol,list(active.values()))
             if sizing['status']!='PASS':why='RISK_WAIT'
             else:
@@ -145,14 +151,14 @@ def run(rows,cache,adaptive=False,retained_knowledge=None,retained_mode="frozen"
                     c['council_review']+=1
                     if report['status']=='PAPER_REVIEW_PASS' and report.get('governance',{}).get('state')=='PAPER_APPROVED':
                         amount=report['governance']['allocation'];active[r['coin']]=dict(symbol=r['coin'],ticket=str(seq),notional=amount,risk_dollars=report['risk']['risk_dollars'])
-                        z=track(b,f,t,p,'council',until=END,logs=False)
+                        z=track(b,f,t,p,'council',until=end_at,logs=False)
                         if z['status']!='OPEN':heapq.heappush(queue,(pd.Timestamp(z['asof']),seq,r,z,report))
                         why='ENTER'
                     else:why='COUNCIL_WAIT'
         c[why]+=1
-        decisions.append(dict(t=t.isoformat(),coin=r['coin'],direction=d,decision=why,score=score,coin_learning=json.dumps(coin_state),votes=json.dumps(r['votes']),families=json.dumps(r['groups'])))
-    settle(END)
-    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,END),adaptive=adaptive,retrospective=retained_knowledge is not None,retained_mode=retained_mode if retained_knowledge is not None else None,coin_status={f'{k[0]}:{k[1]}':memory.assess(k,END) for k in sorted(seen_coins)} if adaptive else {}),trades,decisions
+        if save_decisions:decisions.append(dict(t=t.isoformat(),coin=r['coin'],direction=d,decision=why,score=score,coin_learning=json.dumps(coin_state),votes=json.dumps(r['votes']),families=json.dumps(r['groups'])))
+    settle(end_at)
+    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,end_at),adaptive=adaptive,retrospective=retained_knowledge is not None,retained_mode=retained_mode if retained_knowledge is not None else None,coin_status={f'{k[0]}:{k[1]}':memory.assess(k,end_at) for k in sorted(seen_coins)} if adaptive else {}),trades,decisions
 
 if __name__=='__main__':
     import argparse
