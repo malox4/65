@@ -85,6 +85,9 @@ def evaluate(source, signals, macro, external, out, start, end):
                            scheduled_macro_window=macro_near(r["t"],events),external=info))
     metrics=[]
     for name, rs in groups.items():
+        if name=="macro_only" and not any(m["scheduled_macro_window"] for m in report):
+            metrics.append(dict(arm=name,status="UNTESTED_NO_POINT_IN_TIME_MACRO_MATCHES"))
+            continue
         if name=="verified_unlock_news_guard" and not confirmed_risk_count:
             metrics.append(dict(arm=name,status="UNTESTED_NO_VERIFIED_MATCHING_EVENTS"))
             continue
@@ -97,7 +100,7 @@ def evaluate(source, signals, macro, external, out, start, end):
         s,_,_=replay(rs,"validation_win",end);metrics.append(dict(arm=name,candidates=len(rs),**s))
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     (out/"context_summary.json").write_text(json.dumps(dict(results=metrics,coverage={k:hit_count[k] for k in sorted(KINDS)},external_rows=len(rows),
-         event_coverage=events,external_role="Timestamp-gated experimental flow veto and map proximity. No guaranteed price attraction.",macro_window_minutes=60),indent=2)+"\n")
+         event_coverage=events,macro_matched_candidates=sum(m['scheduled_macro_window'] for m in report),external_role="Timestamp-gated experimental flow veto and map proximity. No guaranteed price attraction.",macro_window_minutes=60),indent=2)+"\n")
     with (out/"context_audit.jsonl").open("w") as f:
         for m in report:f.write(json.dumps(m,allow_nan=False)+"\n")
 
@@ -107,3 +110,4 @@ if __name__=="__main__":
     p.add_argument("--external")
     a=p.parse_args()
     evaluate(a.source,a.signals,a.macro,a.external,a.out,dt(a.start),dt(a.end))
+

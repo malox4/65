@@ -36,9 +36,10 @@ def ingest(s,event):
     earned=s['elapsed']>0 or p['entry_type']=='MARKET'
     log=[];why=None;fill=None
     # Stop first when both stop and target could have occurred in one candle.
-    # A pre-scheduled defensive exit is executed at open unless stop touched;
-    # same conservative ordering as historical batch simulator.
-    if A<=s['stop_r']:why='SL';fill=min(O,s['stop_r'])
+    # A pre-scheduled defensive exit happens at open; only an opening
+    # stop gap can precede it, not an adverse wick later in the minute.
+    if s['pending_defense'] and O>s['stop_r']:why='PLAN_B_REVERSAL';fill=O
+    elif A<=s['stop_r']:why='SL';fill=min(O,s['stop_r'])
     elif s['pending_defense']:why='PLAN_B_REVERSAL';fill=O
     else:
         if p['mode']=='ADAPTIVE' and earned:
