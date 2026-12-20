@@ -1,7 +1,7 @@
 import unittest
 import pandas as pd
 import numpy as np
-from orbit.fleet65 import simulate_batch,history_paths,debate,portfolio,rank_universe,FEE,TEST,TF
+from orbit.fleet65 import simulate_batch,stats,history_paths,debate,portfolio,rank_universe,FEE,TEST,TF
 from orbit.fleet_monitor65 import start,ingest
 def plan(mode='ADAPTIVE',entry='MARKET'):
     return dict(id='p',tf=1,risk_frac=.01,rr=3.,mode=mode,horizon=8,wait=3,direction=1,offset=-.005 if entry=='PULLBACK' else 0.,entry_type=entry,net_rr=2.,qualified=True,quality=.01,stop_basis='ATR',
@@ -13,6 +13,52 @@ class FleetTest(unittest.TestCase):
         y=simulate_batch(x,p);self.assertEqual(y['reason'][0],'SL');self.assertAlmostEqual(y['net'][0],-.01-FEE)
         x=np.array([[[1,1.04,.995,1.02],[1.02,1.021,1.01,1.015]]])
         y=simulate_batch(x,plan('FIXED','PULLBACK'));self.assertTrue(y['filled'][0]);self.assertNotEqual(y['reason'][0],'TP3')
+    def test_cutoff_is_not_timeout(self):
+        p=plan('FIXED')
+        bars=np.array([[1,1.001,.999,1]]*8)
+        for length in (1,7):
+            y=simulate_batch(bars[None,:length,:],p)
+            self.assertEqual(y['reason'][0],'OPEN_AT_CUTOFF')
+            self.assertTrue(np.isnan(y['net'][0]))
+            self.assertEqual(y['exit_i'][0],-1)
+            with self.assertRaisesRegex(ValueError,'Incomplete historical paths'):stats(y)
+        y=simulate_batch(bars[None,:,:],p)
+        self.assertEqual(y['reason'][0],'TIME')
+        self.assertAlmostEqual(y['net'][0],-FEE)
+        p=plan('FIXED','PULLBACK')
+        y=simulate_batch(bars[None,:2,:],p)
+        self.assertEqual(y['reason'][0],'ENTRY_PENDING_AT_CUTOFF')
+        self.assertTrue(np.isnan(y['net'][0]))
+        y=simulate_batch(bars[None,:3,:],p)
+        self.assertEqual(y['reason'][0],'NO_FILL')
+        self.assertEqual(y['net'][0],0.)
+        delayed=np.array([[1,1.001,.999,1],[1,1.001,.994,.995]])
+        y=simulate_batch(delayed[None,:,:],p)
+        self.assertTrue(y['filled'][0])
+        self.assertEqual(y['reason'][0],'OPEN_AT_CUTOFF')
+        self.assertTrue(np.isnan(y['net'][0]))
+        self.assertEqual(y['duration'][0],1)
+    def test_scheduled_defense_precedes_later_wick_both_sides(self):
+        a=np.array([[1,1.001,.999,1]]*4+[[1,1,.993,.994],[.996,.998,.985,.99]])
+        for side in (1,-1):
+            bars=a if side==1 else 2-a[:,[0,2,1,3]]
+            p=plan();p['direction']=side
+            z=simulate_batch(bars[None,:,:],p)
+            self.assertEqual(z['reason'][0],'PLAN_B_EXIT')
+            self.assertAlmostEqual(z['net'][0],-.004-FEE)
+            self.assertAlmostEqual(z['mae'][0],-.7)
+            s=start(p,100,TEST)
+            for i,row in enumerate(bars*100):
+                d=dict(zip(('open','high','low','close'),row))
+                d.update(start=(TEST+pd.Timedelta(minutes=i)).isoformat(),closed=True)
+                ingest(s,d)
+            self.assertEqual(s['reason'],'PLAN_B_REVERSAL')
+            self.assertAlmostEqual(s['net'],z['net'][0])
+        # A stop crossed already at the open still wins.
+        a[-1]=[.985,.998,.98,.99]
+        z=simulate_batch(a[None,:,:],plan())
+        self.assertEqual(z['reason'][0],'SL')
+        self.assertAlmostEqual(z['net'][0],-.015-FEE)
     def test_monitor_and_replay_agree_on_protection(self):
         p=plan();a=np.array([[1,1.011,.999,1.01],[1.01,1.016,1.005,1.012],[1.012,1.026,1.01,1.024],[1.024,1.025,1.009,1.013]])
         z=simulate_batch(a[None,:,:],p)
