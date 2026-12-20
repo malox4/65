@@ -39,10 +39,47 @@ roster, with deterministic one-per-window selection and uniform paper exits.
 It is a retrospective diagnostic, not an independent prospective validation
 and not replay of the full entry/TP/SL council pipeline.
 
-Generate the private diagnostics with:
+## Reproduce the frozen input and paper screen
+
+Use a private archive directory **outside the checkout**. No exchange account,
+API keys, local Codex artifacts or third-party mirrors are required:
 ```sh
-python -m orbit.selector65_prune --archive /path/to/Fleet65-archives --out /private/output
-python -m unittest orbit.test_selector65_prune orbit.test_committee65 orbit.test_selector65_experiment
+ARCHIVE=/path/to/private/Fleet65-archives
+python -m orbit.fleet65_archive --archive "$ARCHIVE"
+python -m orbit.fleet65_archive --archive "$ARCHIVE" --verify-only
+python -m orbit.selector65_prune --archive "$ARCHIVE" --out /path/to/private/output
+python -m unittest orbit.test_fleet65_archive orbit.test_selector65_prune orbit.test_committee65 orbit.test_selector65_experiment
 ```
-The generated screen includes per-rule counts and after-cost mean R. Do not
-publish private historical archives or credentials.
+
+The downloader fetches [official Binance Vision USD-M minute archives](https://github.com/binance/binance-public-data#futures)
+and their adjacent SHA-256 CHECKSUM files. The default covers the 20 tickers
+over November 1 through December 19 UTC inclusive: 20 monthly and 380 daily
+ZIPs, 1,411,200 minutes. Every archive must have its exact UTC minute grid and
+valid OHLCV. Missing dates, checksum mismatches, damaged files and extra market
+symbols that would enter the selector fail closed; there is no gap filling.
+Valid local files and checksum receipts can be reused, and verify-only never
+fetches or writes. Use a fresh directory or move a bad file aside rather than
+expecting the downloader to silently replace it.
+
+The original tick table is retrieved at a pinned repository commit and verified
+by SHA-256. As in the published run, 1000PEPE uses the documented 1e-8 **research
+fallback**, not a claim about current venue price precision. The generated
+`fleet65_archive_manifest_2026-12-20.json` records input paths, source URLs,
+checksums, tick provenance, and exact coverage without a variable creation time.
+Keep it with the archive; pass `--lock /path/to/saved/manifest.json` when
+rebuilding in a new directory to reject any upstream archive revisions.
+To extend into later completed December UTC dates use the same exclusive
+`--evaluation-end YYYY-MM-DD` on both modules; keep the original manifest as
+the reproducible reference. The generated screen includes per-rule counts and
+after-cost mean R. Do not commit or publish the input archives or results.
+
+## Audit boundary
+
+PR #11 is the research line used for the frozen 40-vs-50 comparison. PR #6
+is a separate prototype and is not a merge dependency. Neither supplies
+orders, live alerts, or a shared production-engine guarantee. Keep the
+original controls and fixed exit assumptions; the December signals already
+studied are exploratory. Do not promote or retune the deterministic council,
+judge or Superbrain on those results. Candle-derived exits do not simulate
+actual fills, depth or funding. Spot `bot.observe` is a separate test and must
+not be placed in an apples-to-apples ranking alongside this USD-M run.
