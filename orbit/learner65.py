@@ -30,13 +30,15 @@ def context(b,a,f,t,d,trigger,origin,btc):
        momentum=float(np.clip(d*h.momentum/(h.atr/h.close),-2,2)/2),
        btc=float(d*btrend),volume=float(np.clip(np.log(volume/median),-1,2)/2),
        atr=float(np.clip(h.atr/h.close/.03,0,2)))
-def candidates(root,frozen):
+def candidates(root,frozen,*,unlimited_pullback=False,start=None,end=None,symbols=None):
     btc=raw(root,'BTC')[4];btc=np.sign(btc-btc.rolling(48).mean());btc.index+=H
     out=[]
-    for coin,group in frozen.groupby('coin'):
+    groups=dict(tuple(frozen.groupby('coin')))
+    for coin in (sorted(groups) if symbols is None else sorted(symbols)):
+        group=groups.get(coin,frozen.iloc[:0])
         a=raw(root,coin);b=a[[1,2,3,4]].rename(columns={1:'open',2:'high',3:'low',4:'close'});f=features(b)
         # The existing sweep opportunities are frozen. Also select first independent
-        # EMA-recross opportunity per UTC calendar month, not by eventual outcome.
+        # EMA-recross opportunity per UTC calendar month by default; replay may opt into every trigger.
         opportunities={}
         for r in group.itertuples():opportunities[r.t]=dict(origin=int(r.direction),trigger='sweep',entry=r.entry,stop=r.stop,target=r.target,group=r.group)
         pb=signals(b);seen=set()
@@ -44,13 +46,15 @@ def candidates(root,frozen):
             j=i+1
             if j>=len(b):continue
             t=b.index[j];month=t.strftime('%Y-%m')
-            if month in seen or t in opportunities or not np.isfinite(b.open.iloc[j]):continue
+            if (start is not None and t<start) or (end is not None and t>=end):continue
+            if (not unlimited_pullback and month in seen) or t in opportunities or not np.isfinite(b.open.iloc[j]):continue
             g=next((g for g,(s,e) in PERIODS.items() if pd.Timestamp(s,tz='UTC')<=t<pd.Timestamp(e,tz='UTC')),None)
             if not g:continue
             d=int(pb.dir.iloc[i]);entry=float(b.open.iloc[j]);risk=float(pb.atr.iloc[i])*1.2
             if not .004<=risk/entry<=.03:continue
             seen.add(month);opportunities[t]=dict(origin=d,trigger='pullback',entry=entry,stop=entry-d*risk,target=entry+d*2*risk,group=g)
         for t,o in sorted(opportunities.items()):
+            if (start is not None and t<start) or (end is not None and t>=end):continue
             if t not in f.index or t not in b.index or not np.isfinite(b.loc[t,'open']):continue
             e=float(b.loc[t,'open']);i=b.index.get_loc(t)-1;h=record(f.loc[t],'1h')
             if h is None:continue
@@ -70,7 +74,7 @@ def candidates(root,frozen):
                 ctx=context(b,a,f,t,d,o['trigger'],o['origin'],btc)
                 if ctx is None:continue
                 p=Position.open(e,sl,tp)
-                z=track(b,f,t,p,'council',logs=True)
+                z=track(b,f,t,p,'council',until=end,logs=True)
                 bars=b.loc[(b.index>=t)&(b.index<pd.Timestamp(z['asof']))]
                 if len(bars):
                     fav=bars.high.max() if d==1 else bars.low.min();adv=bars.low.min() if d==1 else bars.high.max()
@@ -102,7 +106,9 @@ class Learner:
             _,_,r=heapq.heappop(self.pending);self.history.setdefault(r.variant,[]).append((vector(r._asdict()),r.net_R,r.net>0,r.coin,pd.Timestamp(r.end)))
     def predict(self,r):
         hist=self.history.get(r.variant,[])
-        if self.recent_days is not None:hist=[x for x in hist if x[4]>=self.asof-pd.Timedelta(days=self.recent_days)]
+        if self.recent_days is not None:
+            cutoff=self.asof-pd.Timedelta(days=self.recent_days)
+            hist=[x for x in hist if x[4]>=cutoff]
         if len(hist)<35:return dict(n=len(hist),mean_R=0.,win=0.,score=-999.,effective_n=0.)
         vals=np.array([x[0] for x in hist]);x=vector(r._asdict())
         dist=np.sum((vals-x)**2*WEIGHTS,axis=1)

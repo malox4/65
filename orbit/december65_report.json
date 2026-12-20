@@ -1,0 +1,387 @@
+{
+  "margin_mode": true,
+  "modeled_extra_cost_rate": 0.0006,
+  "start": 300,
+  "ending_realized": 238.1836677485108,
+  "realized_return_pct": -20.605444083829738,
+  "closed": 18,
+  "open": 0,
+  "open_symbols": [],
+  "wins": 2,
+  "realized_drawdown_pct": 20.60544408382973,
+  "counts": {
+    "LEARNER_WAIT": 1365,
+    "council_candidates": 1512,
+    "GATE_OR_COUNCIL_WAIT": 548,
+    "400.0": 18,
+    "PAPER_ENTER": 18,
+    "PORTFOLIO_OVERLAP": 5
+  },
+  "quarter": {
+    "Q1": {},
+    "Q2": {},
+    "Q3": {},
+    "Q4": {
+      "opportunities": 1936,
+      "entries": 18,
+      "pnl": -61.81633225148927,
+      "closed": 18,
+      "wins": 2
+    }
+  },
+  "role_scores": {
+    "H1": {
+      "n": 15,
+      "correct": 3,
+      "approved": 14,
+      "positive_approved": 2,
+      "sum_approved_R": -9.636832350633016,
+      "correct_shrunk": 0.2631578947368421,
+      "approval_win_shrunk": 0.2222222222222222,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "H4": {
+      "n": 18,
+      "correct": 4,
+      "approved": 14,
+      "positive_approved": 1,
+      "sum_approved_R": -11.757822586111686,
+      "correct_shrunk": 0.2727272727272727,
+      "approval_win_shrunk": 0.16666666666666666,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "D1": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "LONG": {
+      "n": 1,
+      "correct": 0,
+      "approved": 1,
+      "positive_approved": 0,
+      "sum_approved_R": -0.9999999999999517,
+      "correct_shrunk": 0.4,
+      "approval_win_shrunk": 0.4,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SHORT": {
+      "n": 17,
+      "correct": 2,
+      "approved": 17,
+      "positive_approved": 2,
+      "sum_approved_R": -12.636832350633002,
+      "correct_shrunk": 0.19047619047619047,
+      "approval_win_shrunk": 0.19047619047619047,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "SCALPER": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SKEPTIC": {
+      "n": 1,
+      "correct": 1,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.6,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "RISK": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "STRUCTURE": {
+      "n": 10,
+      "correct": 1,
+      "approved": 10,
+      "positive_approved": 1,
+      "sum_approved_R": -7.757822586111324,
+      "correct_shrunk": 0.21428571428571427,
+      "approval_win_shrunk": 0.21428571428571427,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "NEWS_FLOW": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "SCANNER": {
+      "n": 16,
+      "correct": 2,
+      "approved": 16,
+      "positive_approved": 2,
+      "sum_approved_R": -11.636832350632929,
+      "correct_shrunk": 0.2,
+      "approval_win_shrunk": 0.2,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "NEWS_MONITOR": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "ENTRY_TIMER": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "EXIT_PLANNER": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "TIME_MACHINE": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "BUDGET_MANAGER": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "RISK_MANAGER": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "ORDER_REVIEW": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "PRICE_ALERTS": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "FUNDAMENTAL_ANALYST": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "DISCLOSURES_TRACKER": {
+      "n": 0,
+      "correct": 0,
+      "approved": 0,
+      "positive_approved": 0,
+      "sum_approved_R": 0.0,
+      "correct_shrunk": 0.5,
+      "approval_win_shrunk": 0.5,
+      "influence": 1.0,
+      "audit": "NORMAL"
+    },
+    "JUDGE": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "SUPERBRAIN": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    },
+    "LEARNING_ASSISTANT": {
+      "n": 18,
+      "correct": 2,
+      "approved": 18,
+      "positive_approved": 2,
+      "sum_approved_R": -13.636832350632954,
+      "correct_shrunk": 0.18181818181818182,
+      "approval_win_shrunk": 0.18181818181818182,
+      "influence": 0.5,
+      "audit": "RETRAIN_MORE_EVIDENCE"
+    }
+  },
+  "start_utc": "2026-12-01T00:00:00+00:00",
+  "end_exclusive_utc": "2026-12-19T07:00:00+00:00",
+  "scanned_symbols": 92,
+  "symbols_with_candidates": 91,
+  "shadow_plans": 9163,
+  "opportunities": 1936,
+  "triggers": {
+    "pullback": 1870,
+    "sweep": 66
+  },
+  "risk_fraction": 0.02,
+  "aggregate_risk_fraction": 0.03,
+  "leverage": 20,
+  "min_margin": 20,
+  "max_positions": 3,
+  "daily_entry_limit": null,
+  "monthly_pullback_limit": null,
+  "mode": "ARCHIVED_H1_RULE_COUNCIL_PAPER",
+  "actual_model_api": false,
+  "actual_funding": false,
+  "actual_liquidation": false,
+  "minute_strategy": false,
+  "fee_assumption": 0.0022,
+  "source": "Archived Binance USDT-M hourly OHLCV, not TradingView live",
+  "rejection_reasons": {
+    "Portfolio paper-risk limit or net payoff failed": 1478,
+    "modeled mean net return not positive": 336,
+    "fewer than two aligned closed timeframes": 50,
+    "net reward:risk below 1.5": 18
+  },
+  "profit_factor": 0.159607173618014,
+  "win_rate_pct": 11.11111111111111,
+  "daily_closed": {
+    "2026-12-02": {
+      "trades": 2,
+      "pnl": -7.540304781267009,
+      "balance": 292.459695218733
+    },
+    "2026-12-06": {
+      "trades": 2,
+      "pnl": -8.496295041881314,
+      "balance": 283.9634001768517
+    },
+    "2026-12-09": {
+      "trades": 1,
+      "pnl": -4.357651930337356,
+      "balance": 279.60574824651434
+    },
+    "2026-12-10": {
+      "trades": 2,
+      "pnl": -8.451226725431944,
+      "balance": 271.1545215210824
+    },
+    "2026-12-11": {
+      "trades": 2,
+      "pnl": 1.1919649671045907,
+      "balance": 272.34648648818705
+    },
+    "2026-12-12": {
+      "trades": 1,
+      "pnl": -5.443303994583646,
+      "balance": 266.9031824936034
+    },
+    "2026-12-13": {
+      "trades": 1,
+      "pnl": -5.329573044080337,
+      "balance": 261.5736094495231
+    },
+    "2026-12-14": {
+      "trades": 2,
+      "pnl": -10.22312545079835,
+      "balance": 251.3504839987247
+    },
+    "2026-12-15": {
+      "trades": 1,
+      "pnl": -4.967162837162862,
+      "balance": 246.38332116156184
+    },
+    "2026-12-16": {
+      "trades": 3,
+      "pnl": -3.8134733695520495,
+      "balance": 242.5698477920098
+    },
+    "2026-12-19": {
+      "trades": 1,
+      "pnl": -4.386180043499008,
+      "balance": 238.1836677485108
+    }
+  }
+}

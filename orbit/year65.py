@@ -78,14 +78,14 @@ def transport(ctx):
         raise ValueError('Unknown role '+str(role))
     return call
 
-def run(rows,archive,margin=False):
+def run(rows,archive,margin=False,*,risk_fraction=.01,start_at=None,cutoff=CUTOFF):
     db=sqlite3.connect(':memory:');learner=L.Learner(recent_days=45);equity=300.;active={};queue=[];seq=0;peak=equity;dd=0.
     log=[];trades=[];count=Counter();quarter={g:Counter() for g in YEAR};cache={}
     # Paper-only experiment: preserve prior baseline, reserve 0.04% slippage + 0.02% funding stress.
     # Actual funding and mark-price series are absent; do not represent stress as observed funding.
     extra=.0006 if margin else 0.
     def policy_for(e):
-        return Policy(equity=e,risk_fraction=.01,aggregate_risk_fraction=.03,
+        return Policy(equity=e,risk_fraction=risk_fraction,aggregate_risk_fraction=.03,
                       max_notional_fraction=10.,min_margin=20.,extra_cost_rate=extra) if margin else Policy(equity=e)
     def settle(t):
         nonlocal equity,peak,dd
@@ -98,7 +98,13 @@ def run(rows,archive,margin=False):
             if g:quarter[g]['pnl']+=pnl;quarter[g]['closed']+=1;quarter[g]['wins']+=net>0
             trades.append(dict(coin=coin,t=r.t,end=end.isoformat(),direction=r.direction,variant=r.variant,entry=r.entry,stop=r.stop,target=r.target,net=net,pnl=pnl,equity=equity,notional=pos['notional'],exit_reason=r.exit_reason,mfe_R=r.mfe_R,mae_R=r.mae_R,postmortem=r.postmortem,winner=report['governance']['winning_argument']['role']))
     for (t,coin),q in rows.sort_values(['t','coin','variant','direction']).groupby(['t','coin'],sort=True):
-        ts=pd.Timestamp(t);settle(ts);learner.advance(ts);g=q.iloc[0].group;quarter[g]['opportunities']+=1
+        ts=pd.Timestamp(t)
+        if ts>=cutoff:break
+        settle(ts);learner.advance(ts)
+        if start_at is not None and ts<start_at:
+            for r in q.itertuples(index=False):learner.register(r)
+            continue
+        g=q.iloc[0].group;quarter[g]['opportunities']+=1
         options=[]
         for r in q.itertuples(index=False):
             pred=learner.predict(r);aligned=sum(getattr(r,k)>0 for k in ('h1','h4','d1'))
@@ -124,9 +130,9 @@ def run(rows,archive,margin=False):
         count[why]+=1
         log.append(dict(t=t,coin=coin,group=g,decision=why,eligible=len(options),attempts=json.dumps(attempts,default=str)))
         for r in q.itertuples(index=False):learner.register(r)
-    settle(CUTOFF)
-    stats=trust(db,CUTOFF)
-    return dict(margin_mode=margin,modeled_extra_cost_rate=extra,start=300,ending_realized=equity,realized_return_pct=(equity/300-1)*100,closed=len(trades),open=len(active),wins=sum(x['net']>0 for x in trades),realized_drawdown_pct=dd*100,counts=dict(count),quarter={g:dict(q) for g,q in quarter.items()},role_scores=stats),pd.DataFrame(trades),pd.DataFrame(log)
+    settle(cutoff)
+    stats=trust(db,cutoff)
+    return dict(margin_mode=margin,modeled_extra_cost_rate=extra,start=300,ending_realized=equity,realized_return_pct=(equity/300-1)*100,closed=len(trades),open=len(active),open_symbols=sorted(active),wins=sum(x['net']>0 for x in trades),realized_drawdown_pct=dd*100,counts=dict(count),quarter={g:dict(q) for g,q in quarter.items()},role_scores=stats),pd.DataFrame(trades),pd.DataFrame(log)
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('--archive',default='perp');a.add_argument('--reuse',action='store_true');x=a.parse_args()
     L.PERIODS=YEAR
