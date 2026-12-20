@@ -141,9 +141,17 @@ def per_coin(args):
     return result,strict_scan,strict_trades
 
 def macro_near(t,events):
-    return any(abs((t-dt(e["event_utc"])).total_seconds())<=3600
-               and e.get("confirmed_scheduled",False) and e.get("scope")=="market"
-               for e in events)
+    # Scheduled future events may be known today, but retrospective
+    # confirmation alone cannot establish point-in-time availability.
+    for e in events:
+        if e.get("confirmed_scheduled") is not True or e.get("scope")!="market":
+            continue
+        try:
+            if dt(e["known_by_utc"])<=t and abs((t-dt(e["event_utc"])).total_seconds())<=3600:
+                return True
+        except (KeyError,ValueError,TypeError,AttributeError):
+            continue
+    return False
 
 def event_conflict(r,events):
     # Replay only events with published timestamps on/before decision and
@@ -209,9 +217,10 @@ def run(root,source,out,start,end,workers,event_path,active_rules=None):
                 strict_full_windows=len(strict_scan),strict_full_max_votes=max(max(m["long"],m["short"]) for m in strict_scan),
                 strict_full_required=math.ceil(.7*len(enabled_rule_ids(active_rules))),
                 strict_full_quorum_passes=sum(quorum(m,1,"strict") or quorum(m,-1,"strict") for m in strict_scan),
-                event_coverage=events,limits=["diagnostic ablations replay upstream-approved opportunities; strict_full_scan also scans every market/window independently",
+                event_coverage=events,macro_matched_candidates=sum(macro_near(r['t'],events) for r in base),limits=["diagnostic ablations replay upstream-approved opportunities; strict_full_scan also scans every market/window independently",
                 "existing Python proxies, not TradingView execution or LLM debate","entry/target cluster members are native timeframe proposals, not independent analyst votes",
-                "volume proxy is not live depth; no comprehensive point-in-time unlock/news/mentions feed"],
+                "volume proxy is not live depth; no comprehensive point-in-time unlock/news/mentions feed",
+                "scheduled macro rows require known_by_utc; zero matches does not establish a tested macro filter"],
                 results=summary)
     (out/"summary.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,indent=2,allow_nan=False))
@@ -224,3 +233,4 @@ if __name__=="__main__":
     p.add_argument("--strategy-profile")
     a=p.parse_args()
     run(a.archive,a.source,a.out,dt(a.start),dt(a.end),a.workers,a.events,load_strategy_profile(a.strategy_profile) if a.strategy_profile else None)
+
