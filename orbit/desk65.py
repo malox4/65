@@ -79,7 +79,7 @@ def risk(p,policy,active=(),equity=None):
 def canonical(v):return json.dumps(v,sort_keys=True,allow_nan=False,separators=(',',':'),default=str)
 def digest(v):return hashlib.sha256(canonical(v).encode()).hexdigest()
 
-def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None,govern_db=None):
+def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None,govern_db=None,strategy_votes=None):
     events=list(events)
     base=[e for e in events if e.get('family') not in EXTRA]
     snap=snapshot(bars,t,p,base,symbol)
@@ -87,6 +87,7 @@ def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learnin
     mixed=fuse(base,symbol,snap['asof'],p.direction)
     sizing=risk(p,policy,active)
     snap['evidence']['desk_data']=extra
+    if strategy_votes is not None:snap['evidence']['strategy_votes']=strategy_votes
     snap['evidence']['desk_risk']=sizing
     if learning is not None:
         if (stamp(learning['asof'])!=stamp(snap['asof']) or learning['symbol'].upper()!=symbol.upper()
