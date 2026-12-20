@@ -1384,24 +1384,8 @@ function renderChartNews(news) {
     return;
   }
   for (const item of items) {
-    const link = document.createElement("a");
-    const impact = item.impact || "low";
-    const bias = item.bias || "none";
-    link.className = `chart-news-card ${impact} ${bias === "up" || bias === "down" ? bias : ""}`;
-    link.href = item.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    const coins = (item.coins || []).length ? ` · ${(item.coins || []).join(", ")}` : "";
-    link.innerHTML = `<div class="news-top">`
-      + `<i class="impact-dot ${impact}"></i>`
-      + `<span class="impact-tag">${impact === "high" ? "высокий" : impact === "medium" ? "средний" : "низкий"}</span>`
-      + `<span class="bias-${bias}">${biasWord(bias)}</span>`
-      + `<span>${newsAge(item.time)}</span>`
-      + `<span>${escapeHtml(item.source)}</span>`
-      + `</div>`
-      + `<b>${escapeHtml(item.title)}</b>`
-      + `<span class="impact-why">Импакт: ${escapeHtml(item.reason || "общий фон")}${coins}</span>`;
-    list.append(link);
+    const link = newsCard(item, true);
+    if (link) list.append(link);
   }
 }
 
@@ -1533,6 +1517,45 @@ function newsAge(unix) {
   return `${Math.round(minutes / 1440)} дн`;
 }
 
+function newsCard(item, chart) {
+  let url;
+  try {
+    if (typeof item.url !== "string" || /[\s\x00-\x1f\x7f]/u.test(item.url)) return null;
+    url = new URL(item.url);
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+  } catch {
+    return null;
+  }
+  const build = (tag, value, className = "") => {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = value ?? "";
+    return element;
+  };
+  const impact = ["high", "medium", "low"].includes(item.impact) ? item.impact : "low";
+  const bias = ["up", "down", "mixed", "none"].includes(item.bias) ? item.bias : "none";
+  const link = build("a", "", chart ? `chart-news-card ${impact} ${bias}` : `news-item impact-${impact}`);
+  link.href = url.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const header = build("div", "", chart ? "news-top" : "news-meta");
+  const dot = build("i", "", `impact-dot ${impact}`);
+  const coins = Array.isArray(item.coins) && item.coins.length ? ` · ${item.coins.join(", ")}` : "";
+  if (chart) {
+    const label = { high: "высокий", medium: "средний", low: "низкий" }[impact];
+    header.append(dot, build("span", label, "impact-tag"), build("span", biasWord(bias), `bias-${bias}`),
+      build("span", newsAge(item.time)), build("span", item.source));
+  } else {
+    const source = build("span", "");
+    source.append(dot, document.createTextNode(`${item.impactLabel || impact} · ${item.source || ""}`));
+    header.append(source, build("span", newsAge(item.time)));
+  }
+  link.append(header, build("b", item.title), build("span", `Импакт: ${item.reason || "общий фон"}${coins}`,
+    chart ? "impact-why" : `bias-${bias}`));
+  if (!chart && item.summary) link.append(build("span", item.summary));
+  return link;
+}
+
 function renderNews(news) {
   const node = document.getElementById("strategy-news");
   node.replaceChildren();
@@ -1549,21 +1572,8 @@ function renderNews(news) {
   list.className = "news-list";
   const items = [...news.items].sort((a, b) => impactRank(b) - impactRank(a) || b.time - a.time);
   for (const item of items) {
-    const link = document.createElement("a");
-    const impact = item.impact || "low";
-    const bias = item.bias || "none";
-    link.className = `news-item impact-${impact}`;
-    link.href = item.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    const coins = (item.coins || []).length ? ` · ${(item.coins || []).join(", ")}` : "";
-    link.innerHTML = `<div class="news-meta">`
-      + `<span><i class="impact-dot ${impact}"></i>${escapeHtml(item.impactLabel || impact)} · ${escapeHtml(item.source)}</span>`
-      + `<span>${newsAge(item.time)}</span></div>`
-      + `<b>${escapeHtml(item.title)}</b>`
-      + `<span class="bias-${bias}">Импакт: ${escapeHtml(item.reason || "общий фон")}${coins}</span>`
-      + (item.summary ? `<span>${escapeHtml(item.summary)}</span>` : "");
-    list.append(link);
+    const link = newsCard(item, false);
+    if (link) list.append(link);
   }
   block.append(list);
 }

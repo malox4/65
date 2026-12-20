@@ -32,8 +32,8 @@ class PaperAdmissionTests(unittest.TestCase):
         self.addCleanup(ctx.stop)
         return ctx.start()
 
-    def item(self, symbol="BTCUSDT", pattern="squeeze", stop=98.0, target=104.0):
-        return dict(symbol=symbol, pattern=pattern, side=1, entryTime=self.signal_time,
+    def item(self, symbol="BTCUSDT", pattern="squeeze", stop=98.0, target=104.0, side=1):
+        return dict(symbol=symbol, pattern=pattern, side=side, entryTime=self.signal_time,
                     name="test", letter="A", stop=stop, target=target, paperEligible=True,
                     outcome={"status": "active"})
 
@@ -93,11 +93,47 @@ class PaperAdmissionTests(unittest.TestCase):
 
     def test_racing_sizes_use_current_equity_and_total_leverage(self):
         self.patch(paper, "MAX_LEVERAGE", 1.0)
-        self.race([self.item(s, stop=96, target=109) for s in ("AAAUSDT", "BBBUSDT", "CCCUSDT")])
+        self.race([self.item("AAAUSDT", stop=96, target=109),
+                   self.item("BBBUSDT", stop=96, target=109),
+                   self.item("CCCUSDT", stop=104, target=91, side=-1)])
         rows = self.assert_ledger(3)
         equity = paper.START_EQUITY - sum(r["entry_fee"] for r in rows)
         self.assertLessEqual(sum(r["notional"] for r in rows), equity * paper.MAX_LEVERAGE + 1e-8)
         self.assertAlmostEqual(sum(r["notional"] for r in rows), equity * paper.MAX_LEVERAGE, places=7)
+
+    def test_three_same_side_racing_entries_respect_planned_risk_cap(self):
+        self.race([self.item(s, stop=96, target=109) for s in ("AAAUSDT", "BBBUSDT", "CCCUSDT")])
+        rows = self.assert_ledger(2)
+        equity = paper.START_EQUITY - sum(r["entry_fee"] for r in rows)
+        cap = equity * 2 * paper.RISK_FRACTION
+        _, unit_risk, _ = quote(1, 100.0, 96, 109)
+        planned = sum(r["qty"] * unit_risk for r in rows)
+        self.assertAlmostEqual(planned, cap, places=7)
+        # Reporting uses the same fill/stop/fee convention, including the entry fee.
+        snap = paper.snapshot()
+        self.assertEqual(snap["maxSameSideRiskFraction"], 2 * paper.RISK_FRACTION)
+        self.assertAlmostEqual(snap["openPlannedStopRisk"]["long"], planned, places=7)
+        self.assertEqual(snap["openPlannedStopRisk"]["short"], 0)
+
+    def test_opposite_side_has_own_budget_but_does_not_net_same_side_risk(self):
+        self.patch(paper, "MAX_OPEN", 5)
+        self.step_board([
+            self.item("SHORTUSDT", stop=104, target=91, side=-1),
+            *[self.item(s, stop=96, target=109) for s in ("AAAUSDT", "BBBUSDT", "CCCUSDT")],
+        ])
+        rows = self.assert_ledger(3)
+        self.assertEqual(sorted(r["side"] for r in rows), ["long", "long", "short"])
+
+    def test_closing_position_frees_same_side_budget(self):
+        self.step_board([self.item("AAAUSDT", stop=96, target=109),
+                         self.item("BBBUSDT", stop=96, target=109)])
+        self.assert_ledger(2)
+        self.step_board([self.item("CCCUSDT", stop=96, target=109)])
+        self.assert_ledger(2)
+        with closing(paper._connect()) as db:
+            paper._close(db, paper._open_trade(db), "target", 109)
+        self.step_board([self.item("DDDUSDT", stop=96, target=109)])
+        self.assert_ledger(3)
 
     def test_daily_limit_serialized_and_applies_after_closing(self):
         self.patch(paper, "DAY_TRADE_MAX", 1)

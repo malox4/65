@@ -1,10 +1,13 @@
 """Локальная страница графика. Свечи проксируются с публичного Binance: спот или фьючерсы USDT-M."""
 
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
 import sys
+import threading
+import time
 from urllib.parse import parse_qs, urlparse
 
 from bot.binance import fetch_klines, fetch_ticker
@@ -31,6 +34,48 @@ CONTENT_TYPES = {
 }
 
 
+class CoinRequestCache:
+    """Bound fallback computation for symbols absent from the scanner."""
+    def __init__(self, ttl=120, capacity=64, interval=2, clock=time.monotonic):
+        self.ttl = ttl
+        self.capacity = capacity
+        self.interval = interval
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.items = OrderedDict()
+        self.running = False
+        self.next_allowed = 0.0
+
+    def get(self, symbol, analyze):
+        with self.lock:
+            now = self.clock()
+            item = self.items.get(symbol)
+            if item and now < item[0]:
+                self.items.move_to_end(symbol)
+                return item[1]
+            if self.running or now < self.next_allowed:
+                return None
+            self.running = True
+            self.next_allowed = now + self.interval
+        try:
+            try:
+                answer = analyze(symbol)
+            except (OSError, RuntimeError, ValueError) as error:
+                answer = {"error": f"Не удалось обновить анализ: {error}"}
+            with self.lock:
+                self.items[symbol] = (self.clock() + self.ttl, answer)
+                self.items.move_to_end(symbol)
+                while len(self.items) > self.capacity:
+                    self.items.popitem(last=False)
+            return answer
+        finally:
+            with self.lock:
+                self.running = False
+
+
+COIN_REQUESTS = CoinRequestCache()
+
+
 class ChartHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -45,11 +90,15 @@ class ChartHandler(BaseHTTPRequestHandler):
                 self._json(SCANNER.snapshot())
             elif parsed.path == "/api/strategy/coin":
                 symbol = _symbol(parse_qs(parsed.query))
-                try:
-                    self._json(analyze_coin(symbol))
-                except Exception as error:
-                    cached = SCANNER.coin(symbol)
-                    self._json(cached or {"error": f"не разобрал монету: {error!r}"})
+                cached = SCANNER.coin(symbol)
+                if cached is not None and not cached.get("error"):
+                    self._json(cached)
+                else:
+                    answer = COIN_REQUESTS.get(symbol, analyze_coin)
+                    if answer is None:
+                        self._json({"error": "Анализ занят; повторите запрос позже"}, 429)
+                    else:
+                        self._json(answer)
             elif parsed.path == "/api/strategy/stats":
                 self._json(json.loads(STATS_PATH.read_text(encoding="utf-8")) if STATS_PATH.exists() else {"error": "отчёт не собран"})
             elif parsed.path == "/api/strategy/families":
@@ -149,7 +198,6 @@ def _one(query, name, default=None):
 def main():
     start_paper()
     SCANNER.start()
-    import threading
     threading.Thread(target=lambda: corr_api.snapshot(force=True), daemon=True).start()
     threading.Thread(target=lambda: news_api.snapshot(force=True), daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), ChartHandler)

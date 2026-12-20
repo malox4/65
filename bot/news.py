@@ -11,7 +11,7 @@ import html
 import re
 import threading
 import time
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlsplit
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
@@ -160,7 +160,7 @@ def _item(node: ET.Element, source: dict, rss: bool, ns: dict | None = None) -> 
         link = link_node.get("href") if link_node is not None else ""
         published = _text(node.find("a:published", ns) or node.find("a:updated", ns))
         summary = _text(node.find("a:summary", ns) or node.find("a:content", ns))
-    if not title or not link:
+    if not title or not public_news_url(link):
         return None
     return {
         "title": _clean(title),
@@ -170,6 +170,17 @@ def _item(node: ET.Element, source: dict, rss: bool, ns: dict | None = None) -> 
         "time": _parse_time(published),
         "summary": _clean(summary)[:220] if summary else "",
     }
+
+
+def public_news_url(link: str) -> bool:
+    if not isinstance(link, str) or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in link):
+        return False
+    try:
+        parsed = urlsplit(link)
+        return bool(parsed.scheme in {"http", "https"} and parsed.hostname
+                    and parsed.username is None and parsed.password is None)
+    except ValueError:
+        return False
 
 
 def _text(node: ET.Element | None) -> str:
