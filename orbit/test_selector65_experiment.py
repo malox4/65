@@ -2,7 +2,7 @@ import unittest
 import pandas as pd
 
 from orbit.selector65 import dt
-from orbit.selector65_experiment import count_votes, quorum, zone_pick, zone_outcome
+from orbit.selector65_experiment import count_votes, quorum, zone_pick, zone_outcome, macro_near
 from orbit.selector65_context import known_context
 
 class ExperimentTest(unittest.TestCase):
@@ -43,6 +43,14 @@ class ExperimentTest(unittest.TestCase):
         self.assertEqual(result["outcome"]["reason"],"TIME")
         self.assertAlmostEqual(result["net"],-.0022)
 
+    def test_macro_calendar_as_known(self):
+        t=dt("2026-12-19T12:00:00Z")
+        event=dict(event_utc="2026-12-19T12:30:00Z",confirmed_scheduled=True,
+                   scope="market",source_id="calendar")
+        self.assertFalse(macro_near(t,[event]))
+        self.assertFalse(macro_near(t,[dict(event,known_by_utc="2026-12-19T12:20:00Z")]))
+        self.assertTrue(macro_near(t,[dict(event,known_by_utc="2026-12-19T11:00:00Z")]))
+        self.assertFalse(macro_near(t,[dict(event,known_by_utc="invalid")]))
     def test_future_post_abstains_and_map_is_not_direction(self):
         rows=[dict(kind="whale_flow",symbol="BTC",side=-1,source_id="fixture",
                    event_utc="2026-12-19T12:00:00Z",known_by_utc="2026-12-19T12:05:00Z"),
@@ -57,3 +65,4 @@ class ExperimentTest(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
