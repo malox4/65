@@ -72,19 +72,29 @@ def model_debate(call,snap,workers=4,history=None):
     """Two independent rounds + chair. Model is a veto, never bypasses gate."""
     if snap['gate']!='RESEARCH_PASS':return {'status':'BLOCK','calls':0,'reason':snap['blockers']}
     ev=snap['evidence'];ids=set(ev)
+    from orbit.mentor_council65 import MENTOR_ROLES, PERSONAS as MENTOR_PERSONAS
+    panel=ev.get('mentor_evidence')
+    if panel is not None and set(panel.get('roles',{}))!=set(MENTOR_ROLES):
+        return {'status':'WAIT','reason':'Incomplete mentor evidence'}
+    roles=ALL_ROLES+MENTOR_ROLES if panel is not None else ALL_ROLES
+    personas={**PERSONAS,**MENTOR_PERSONAS}
     def opinion(role,round_no,others=None):
-        reply=call(dict(task='pre-entry research on a fixed paper candidate',role=role,persona=PERSONAS[role],
-            round=round_no,allowed_actions=ACTIONS,evidence=ev,other_opinions=others,role_history=(history or {}).get(role,{}),
+        own=panel['roles'][role] if role in MENTOR_ROLES else None
+        allowed=ACTIONS if own is None or own['action']=='APPROVE' else (('REJECT','ABSTAIN') if own['action']=='REJECT' else ('ABSTAIN',))
+        reply=call(dict(task='pre-entry research on a fixed paper candidate',role=role,persona=personas[role],
+            round=round_no,allowed_actions=allowed,evidence=ev,other_opinions=others,role_history=(history or {}).get(role,{}),
+            **({'own_mentor_evidence':own} if own is not None else {}),
             instructions='Cite evidence IDs. Explicitly challenge strongest opposing opinion in round 2. Do not propose orders. A missing source is an abstention, not a negative fact.'))
-        if reply.get('action') not in ACTIONS or not isinstance(reply.get('argument'),str) or not reply['argument'].strip() or not isinstance(reply.get('evidence_ids'),list) or not set(reply['evidence_ids']).issubset(ids):
+        if reply.get('action') not in allowed or not isinstance(reply.get('argument'),str) or not reply['argument'].strip() or not isinstance(reply.get('evidence_ids'),list) or not set(reply['evidence_ids']).issubset(ids):
             raise ValueError('Invalid or unsupported evidence citation')
         if reply['action']!='ABSTAIN' and not reply['evidence_ids']:raise ValueError('Opinion has no evidence')
+        if own is not None and reply['action']!='ABSTAIN' and 'mentor_evidence' not in reply['evidence_ids']:raise ValueError('Mentor must cite its own evidence')
         if round_no==2 and not str(reply.get('counterargument','')).strip():raise ValueError('Missing rebuttal')
         return dict(role=role,action=reply['action'],argument=reply['argument'][:1200],evidence_ids=reply['evidence_ids'],counterargument=str(reply.get('counterargument',''))[:600])
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            first=list(pool.map(lambda r:opinion(r,1),ALL_ROLES))
-            second=list(pool.map(lambda r:opinion(r,2,[x for x in first if x['role']!=r]),ALL_ROLES))
+            first=list(pool.map(lambda r:opinion(r,1),roles))
+            second=list(pool.map(lambda r:opinion(r,2,[x for x in first if x['role']!=r]),roles))
         judge_options=[v['role'] for v in second if v['action']=='APPROVE']
         chair=call(dict(task='Independent entry judge',allowed_actions=ACTIONS,evidence=ev,first=first,second=second,learning_summary=ev.get('learning_advice'),prior_accountability=history or {},**({'role_choices':['NONE',*judge_options]} if history is not None else {}),
                         instructions='Review learning assistant summary and both sides; identify strongest supporting and opposing arguments, explain uncertainty. No execution, no budget, no new price levels.'))
@@ -92,13 +102,17 @@ def model_debate(call,snap,workers=4,history=None):
             raise ValueError('Invalid chair')
         if history is not None and (chair.get('winner_role') not in ['NONE',*judge_options] or (chair['action']=='APPROVE' and chair.get('winner_role')=='NONE')):
             raise ValueError('Judge must identify its winning supporting argument')
-        votes=[x for x in second if x['action']=='APPROVE']
-        reject=[x for x in second if x['action']=='REJECT']
+        votes=[x for x in second if x['action']=='APPROVE' and x['role'] in ALL_ROLES]
+        reject=[x for x in second if x['action']=='REJECT' and x['role'] in ALL_ROLES]
+        mentor_votes=[x for x in second if x['role'] in MENTOR_ROLES]
+        # Mentor votes cannot rescue a failed original council or inflate the quorum.
+        mentor_pass=panel is None or (any(x['action']=='APPROVE' for x in mentor_votes) and not any(x['action']=='REJECT' for x in mentor_votes))
         veto=any(x['role'] in ('RISK','RISK_MANAGER') and x['action']=='REJECT' for x in second)
         # Correlated roles do not establish probabilities. Require both groups and no veto.
-        accept=chair['action']=='APPROVE' and len(votes)>=8 and len(votes)>len(reject) and any(x['role'] in ROLES for x in votes) and any(x['role'] in VIDEO_ROLES for x in votes) and not veto
+        accept=chair['action']=='APPROVE' and len(votes)>=8 and len(votes)>len(reject) and any(x['role'] in ROLES for x in votes) and any(x['role'] in VIDEO_ROLES for x in votes) and not veto and mentor_pass
         return dict(status='PAPER_REVIEW_PASS' if accept else 'WAIT',first=first,second=second,chair=chair,
-                    support=len(votes),opposition=len(reject),risk_veto=veto)
+                    support=len(votes),opposition=len(reject),risk_veto=veto,
+                    **({'mentor_pass':mentor_pass,'mentor_votes':mentor_votes} if panel is not None else {}))
     except Exception as exc:
         return {'status':'WAIT','reason':'Model debate incomplete or invalid','error':type(exc).__name__}
 
@@ -145,3 +159,4 @@ def main():
         print(g,k,len(v),round(v.net_pct.mean(),4),round((v.net_pct>0).mean()*100,2),int((v.status=='OPEN').sum()))
     print(r.groupby('gate').net_pct.agg(n='size',mean='mean',win=lambda v:(v>0).mean()))
 if __name__=='__main__':main()
+

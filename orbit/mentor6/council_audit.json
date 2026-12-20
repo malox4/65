@@ -1,0 +1,85 @@
+{
+  "mode": "deterministic evidence screening, not LLM debate",
+  "candidates": 6,
+  "approved": 0,
+  "rows": [
+    {
+      "t": "2026-12-01T02:30:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    },
+    {
+      "t": "2026-12-01T11:00:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    },
+    {
+      "t": "2026-12-06T09:45:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    },
+    {
+      "t": "2026-12-06T20:15:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    },
+    {
+      "t": "2026-12-17T15:00:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    },
+    {
+      "t": "2026-12-18T22:00:00+00:00",
+      "coin": "AAVE",
+      "side": 1,
+      "candidates": 1,
+      "MENTOR_ZVEZDIN": "ABSTAIN",
+      "MENTOR_BROOKS": "ABSTAIN",
+      "MENTOR_SM_TRADING": "ABSTAIN",
+      "MENTOR_CRYPTODOHOD": "ABSTAIN",
+      "MENTOR_SMOKE_FX": "ABSTAIN",
+      "MENTOR_SMARTMONEY": "ABSTAIN",
+      "decision": "WAIT"
+    }
+  ]
+}
