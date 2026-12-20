@@ -104,11 +104,14 @@ def first(mask):
 
 def simulate_batch(paths,plan,fee=FEE):
     """Paths are actual contiguous minute OHLC divided by pre-decision close.
-    Returns fill/exit times and net. Stop first on same bar; delayed intrabar
-    entry never earns a same-bar TP. Adaptation uses previous closed bar only.
+    Returns fill/exit times and net. Unresolved paths have NaN net and exit_i=-1.
+    A scheduled next-open exit precedes later wicks; an opening stop gap wins.
+    Otherwise stop first on same bar; delayed intrabar entry never earns a
+    same-bar TP. Adaptation uses previous closed bar only.
     """
     d=plan['direction'];r=plan['risk_frac'];rr=plan['rr'];n,L,_=paths.shape
     nbar=min(L,plan['horizon']+plan['wait']);p=paths[:,:nbar,:];L=nbar
+    if L<1:raise ValueError('Need at least one observed minute')
     o,h,l,c=p.transpose(2,0,1);t=np.arange(L)[None,:]
     if plan['entry_type']=='MARKET':entry_i=np.zeros(n,int);entry=o[:,0]
     else:
@@ -136,28 +139,36 @@ def simulate_batch(paths,plan,fee=FEE):
     # Scenario C: after 1/2 horizon with unrealized adverse 0.5R, exit next open.
     adverse_close=earned&(t>=entry_i[:,None]+plan['horizon']//2)&(C<=-.5)
     defensive_i=np.minimum(L,first(adverse_close)+1) if plan['mode']=='ADAPTIVE' else np.full(n,L)
-    timeout=np.minimum(L-1,entry_i+plan['horizon']-1)
+    timeout=np.minimum(L,entry_i+plan['horizon']-1)
     exit_i=np.minimum.reduce([stop_i,target_i,defensive_i,timeout]);j=np.clip(exit_i,0,L-1);ix=np.arange(n)
-    stopped=(stop_i==exit_i)&filled;defensive=(defensive_i==exit_i)&filled&~stopped
-    targeted=(target_i==exit_i)&filled&~stopped&~defensive
+    closed=filled&(exit_i<L)
+    scheduled=closed&(defensive_i==exit_i)
+    stopped=closed&(stop_i==exit_i)&(~scheduled|(O[ix,j]<=stop[ix,j]))
+    defensive=scheduled&~stopped
+    targeted=closed&(target_i==exit_i)&~stopped&~defensive
+    pending=(~filled)&(L<plan['wait'])
+    unresolved=(filled&~closed)|pending
     # Stop at worse opening price, never a favorable gap assumption.
     realized=np.where(stopped,np.minimum(O[ix,j],stop[ix,j]),np.where(targeted,rr,np.where(defensive,O[ix,j],C[ix,j])))
     partial1=partial2=np.zeros(n,bool)
     if plan['mode']=='ADAPTIVE':
-        partial1=filled&(first(earned&(F>=1)&(t<stop_i[:,None])&(t<defensive_i[:,None]))<=exit_i)
-        partial2=filled&(first(earned&(F>=2)&(t<stop_i[:,None])&(t<defensive_i[:,None]))<=exit_i)
+        partial1=filled&(first(earned&(F>=1)&(t<stop_i[:,None])&(t<defensive_i[:,None]))<=j)
+        partial2=filled&(first(earned&(F>=2)&(t<stop_i[:,None])&(t<defensive_i[:,None]))<=j)
         realized=.25*partial1+.5*partial2+(1-.25*partial1-.25*partial2)*realized
-    net=np.where(filled,realized*r-fee,0.)
-    reason=np.where(~filled,'NO_FILL',np.where(stopped,'SL',np.where(targeted,'TP3',np.where(defensive,'PLAN_B_EXIT','TIME'))))
+    net=np.where(unresolved,np.nan,np.where(filled,realized*r-fee,0.))
+    reason=np.where(pending,'ENTRY_PENDING_AT_CUTOFF',np.where(~filled,'NO_FILL',
+        np.where(~closed,'OPEN_AT_CUTOFF',np.where(stopped,'SL',np.where(targeted,'TP3',np.where(defensive,'PLAN_B_EXIT','TIME'))))))
     scenario=np.where(~filled,'NO_FILL',np.where(defensive,'PLAN_B_REVERSAL',np.where((prior[ix,j]>=1)&(plan['mode']=='ADAPTIVE'),'PLAN_B_PROTECT','PLAN_A')))
     # Favorable/adverse excursions until exit (terminal minute envelope, not path).
-    mae=np.min(np.where(alive&(t<=exit_i[:,None]),A,0),axis=1)
-    return dict(net=net,filled=filled,entry_i=entry_i,entry=entry,exit_i=exit_i,
+    envelope=np.where(defensive[:,None]&(t==exit_i[:,None]),O,A)
+    mae=np.min(np.where(alive&(t<=exit_i[:,None]),envelope,0),axis=1)
+    return dict(net=net,filled=filled,entry_i=entry_i,entry=entry,exit_i=np.where(unresolved,-1,exit_i),
                 reason=reason,scenario=scenario,partial1=partial1,partial2=partial2,mae=mae,
-                duration=np.where(filled,exit_i-entry_i+1,0))
+                duration=np.where(filled,j-entry_i+1,0))
 
 def stats(p):
     f=p['filled'];a=p['net'];v=a[f]
+    if not np.isfinite(a).all():raise ValueError('Incomplete historical paths; cannot score censored outcomes')
     return dict(n=int(f.sum()),opportunities=len(a),mean=float(a.mean()),mean_filled=float(v.mean()) if len(v) else 0.,
       win=float((v>0).mean()) if len(v) else 0.,p05=float(np.quantile(v,.05)) if len(v) else 0.,
       median_minutes=float(np.median(p['duration'][f])) if len(v) else 0.,fill_rate=float(f.mean()),
@@ -241,6 +252,7 @@ def debate(plans,snap,call=None):
 def prepare_trade(x,t,plan,snap,decision,mode):
     i=x.index.get_loc(t);ref=float(x[4].iloc[i-1]);a=x[[1,2,3,4]].values
     actual=simulate_batch((a[i:min(len(x),i+840)]/ref)[None,:,:],plan)
+    if not np.isfinite(actual['net'][0]):raise ValueError('Replay ends before the ticket resolves; extend archive or shorten the decision window')
     fill=bool(actual['filled'][0]);j=int(actual['entry_i'][0]);k=int(actual['exit_i'][0]);price=float(actual['entry'][0]*ref) if fill else None
     # No future outputs exposed to debate: this function is invoked only after plan is frozen.
     return dict(t=t.isoformat(),mode=mode,symbol=decision['symbol'],direction=plan['direction'],plan=plan['id'],tf=plan['tf'],
@@ -393,3 +405,4 @@ if __name__=='__main__':
     a.add_argument('--start',default=TEST.isoformat());a.add_argument('--end',default=END.isoformat(),help='Exclusive UTC date')
     x=a.parse_args()
     run(x.archive,x.out,x.workers,pd.Timestamp(x.start,tz='UTC') if len(x.start)==10 else pd.Timestamp(x.start).tz_convert('UTC'),pd.Timestamp(x.end,tz='UTC') if len(x.end)==10 else pd.Timestamp(x.end).tz_convert('UTC'))
+
