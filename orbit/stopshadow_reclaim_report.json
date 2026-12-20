@@ -1,0 +1,16 @@
+{
+  "exploratory_same_test_period": true,
+  "candidate_count": 1328,
+  "portfolio": {
+    "wallet": 67.16612768890278,
+    "equity": 67.16612768890278,
+    "pnl": -232.83387231109722,
+    "max_intraminute_stress_drawdown_pct": 77.61129077036574,
+    "closed": 229,
+    "wins": 22,
+    "open": 0,
+    "rejected": 1099,
+    "cross_stress_events": 0,
+    "open_positions": []
+  }
+}
