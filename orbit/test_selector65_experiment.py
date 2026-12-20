@@ -1,7 +1,8 @@
 import unittest
+import pandas as pd
 
 from orbit.selector65 import dt
-from orbit.selector65_experiment import count_votes, quorum, zone_pick
+from orbit.selector65_experiment import count_votes, quorum, zone_pick, zone_outcome
 from orbit.selector65_context import known_context
 
 class ExperimentTest(unittest.TestCase):
@@ -29,6 +30,18 @@ class ExperimentTest(unittest.TestCase):
         self.assertEqual(zone_pick([p,q,far])["plan"],q)
         self.assertEqual(zone_pick([p,q,far],structural=True)["plan"],p)
         self.assertIsNone(zone_pick([p,dict(q,tf=5),far]))
+
+    def test_zone_plan_uses_fleet_execution_fields(self):
+        index=pd.date_range("2026-12-01",periods=31,freq="min",tz="UTC")
+        df=pd.DataFrame({1:100.,2:100.2,3:99.8,4:100.},index=index)
+        plan=dict(id="z",mode="FIXED",entry_type="MARKET",tf=1,offset=0,
+                  risk_frac=.01,rr=2.5,direction=1,wait=1,horizon=10,quality=.01,
+                  validation=dict(median_minutes=10))
+        snap=dict(aligned_frames=3,aligned_libraries=2,qualified=True)
+        result=zone_outcome(df,index[1],plan,snap,"BTC",index[-1])
+        self.assertEqual(result["outcome"]["judge"],"JUDGE_PASS")
+        self.assertEqual(result["outcome"]["reason"],"TIME")
+        self.assertAlmostEqual(result["net"],-.0022)
 
     def test_future_post_abstains_and_map_is_not_direction(self):
         rows=[dict(kind="whale_flow",symbol="BTC",side=-1,source_id="fixture",
