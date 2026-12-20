@@ -21,6 +21,17 @@ PROTOCOLS=("fixed","atr")
 MIN_TRADES=25
 MIN_DAYS=5
 MIN_COIN_GROUPS=5
+# Independent exit/frequency methodology, same calendar by design can overlap:
+# January–August fit-only parameter selection; September–November single H1
+# validation. >=5 coins, both sides, >=100 outcomes, >=70% negative eligible
+# profiles and weighted mean <= -.10R in matched Fleet19 and all 92 universe.
+H1_CORROBORATION=frozenset(("DR","btc_divergence","buy_sell_v1","failed_break",
+    "momentum_1h","ob_inside","orbit_revert","pinbar","tape","ten_3_bars3"))
+
+def conservative_exclusions(rules):
+    return {r["strategy"]: "negative_in_current_screen_and_historical_H1"
+            for r in rules if r["strategy"] in H1_CORROBORATION and r["status"]=="disabled_repeated_negative"}
+
 
 def legacy_series(x,btc,coin,tick):
     frames=F.frames_for(x)
@@ -118,7 +129,8 @@ def vote_replay(outcomes,rules,segment_name="dec_observed"):
     """Only direction opportunities. Uniform exits are not full council portfolio."""
     active={r["strategy"] for r in rules if r["status"]=="active_confirmed"}
     not_disabled={r["strategy"] for r in rules if not r["status"].startswith("disabled_")}
-    groups={"all_50":set(RULES),"confirmed_only":active,"negative_filter":not_disabled}
+    groups={"all_50":set(RULES),"confirmed_only":active,"negative_filter":not_disabled,
+            "corroborated_filter":set(RULES)-set(conservative_exclusions(rules))}
     report=[]
     for name,profile in groups.items():
         needed=math.ceil(.7*len(profile))
@@ -163,9 +175,9 @@ def run(archive,out,workers,end=REFERENCE_END):
         coverage=coins,scans=len(rows),criteria=dict(min_trades=MIN_TRADES,min_days=MIN_DAYS,min_coins=MIN_COIN_GROUPS,net_r_margin=.05,
         required_passing_protocols=list(PROTOCOLS),roundtrip_cost=COST),counts=dict(Counter(r["status"] for r in rules)),
         comparison=vote_replay(rows,rules),forward_comparison=vote_replay(rows,rules,"dec_forward") if end>REFERENCE_END else None,rules=rules)
-    profile=dict(version=1,mode="PAPER_ONLY",source="Fleet20 November split only; December observational",
-                 active=[r["strategy"] for r in rules if not r["status"].startswith("disabled_")],
-                 excluded={r["strategy"]:r["status"] for r in rules if r["status"].startswith("disabled_")})
+    excluded=conservative_exclusions(rules)
+    profile=dict(version=1,mode="PAPER_ONLY",source="Fleet20 November two-exit screen corroborated by the legacy January–November H1 matrix; no December selection",
+                 active=[k for k in RULES if k not in excluded],excluded=excluded)
     (out/"strategy_profile.json").write_text(json.dumps(profile,indent=2)+"\n")
     (out/"strategy_screen.json").write_text(json.dumps(summary,indent=2,allow_nan=False)+"\n")
     with (out/"strategy_screen.csv").open("w") as f:
