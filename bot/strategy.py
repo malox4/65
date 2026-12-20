@@ -15,6 +15,7 @@ from bot import history
 from bot.research.indicators import Series, is_finite
 from bot.research.patterns import MAX_RISK_ATR, MAX_RISK_PCT, MIN_RISK_ATR, MIN_RISK_PCT, Market, detect
 from bot.smc_map import build as build_smc_map
+from bot.signal_quality import confirmed
 
 ROOT = Path(__file__).resolve().parent.parent
 STATS_PATH = ROOT / "data" / "research" / "strategy_stats.json"
@@ -125,7 +126,7 @@ def _outcome(s: Series, start: int, side: int, entry: float, stop: float, target
         if hit_target:
             return {"status": "target", "time": int(s.time[bar]), "r": TARGET_R}
     if end - start >= HOLD_HOURS * 4:
-        drift = (s.close[end - 1] - entry) / (entry - stop)
+        drift = side * (s.close[end - 1] - entry) / abs(entry - stop)
         return {"status": "time", "time": int(s.time[end - 1]), "r": round(float(drift), 2)}
     return {"status": "open", "time": None, "r": None}
 
@@ -210,6 +211,7 @@ def analyze(symbol: str, links: dict | None = None, stats: dict | None = None, b
             "riskPct": round(signal["risk_pct"] * 100, 2),
             "atrRank": round(signal["atr_rank"], 2),
             "volume": not core,
+            "paperEligible": confirmed(signal),
             "stats": _stat_for(stats, info["letter"], symbol, label) if core else None,
         }
         start = signal["i"] + 1
@@ -307,7 +309,7 @@ class Scanner:
                     "holdHours": HOLD_HOURS,
                     "patterns": PATTERNS,
                     "volumePatterns": {k: v for k, v in VOLUME_PATTERNS.items() if k not in PATTERNS},
-                    "dayTradeAim": "10-20",
+                    "dayTradeAim": "без минимальной квоты",
                 },
                 "strong": sorted((dict(item, symbol=coin["symbol"]) for coin in coins for item in coin.get("strong", [])), key=lambda x: -x["entryTime"]),
                 "watch": [dict(item, symbol=coin["symbol"]) for coin in coins for item in coin.get("watch", [])],
@@ -322,7 +324,12 @@ class Scanner:
     def _loop(self):
         while True:
             self.run_once()
-            time.sleep(SCAN_SECONDS - time.time() % SCAN_SECONDS + 20)
+            now = time.time()
+            regular = (now // SCAN_SECONDS + 1) * SCAN_SECONDS + 20
+            # Also scan shortly after every 15m close, including odd UTC minutes
+            # missed by a two-minute-only cadence. Exact fill gate still applies.
+            signal_close = ((now - 20) // 900 + 1) * 900 + 20
+            time.sleep(min(regular, signal_close) - now)
 
     def run_once(self):
         with self.lock:
@@ -337,6 +344,9 @@ class Scanner:
                     coin = analyze(symbol, links, stats, btc)
                 except Exception as error:
                     coin = {"symbol": symbol, "error": repr(error), "strong": [], "recent": [], "watch": []}
+                observed_at = int(time.time())
+                for item in coin.get("strong", []):
+                    item["paperSeenAt"] = observed_at
                 with self.lock:
                     self.state["coins"][symbol] = coin
             with self.lock:

@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from math import isfinite
 from pathlib import Path
 import sqlite3
 import threading
@@ -12,53 +13,30 @@ from bot.history import PAIRS
 from bot.signals import Bar, collect_scalps, impulse_against, pullback_setup
 from bot.strategy import HOLD_HOURS, LIMIT_WAIT_BARS, SCANNER
 from bot.universe import load_universe
+from bot.signal_quality import FEE, SLIPPAGE, signal_key
+from bot.execution import ENTRY_STEP, MARKET, MODEL_ID, entry_quote, exit_on_bar, unit_pnl
+from bot.paper_schema import SCHEMA_VERSION, ensure_schema
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "paper.db"
+DB_PATH = ROOT / "data" / "paper_spot_1m_v1.db"
 SYMBOL = "BTCUSDT"
 START_EQUITY = 2000.0
 MAX_LEVERAGE = 20.0
-RISK_FRACTION = 0.02  # мельче размер → больше одновременных и сделок в день
-TAKER_FEE = 0.0004
+RISK_FRACTION = 0.02  # planned stop risk per position
+SAME_SIDE_RISK_MULTIPLIER = 2.0
+TAKER_FEE = FEE
 MAKER_FEE = 0.0002
-ENTRY_SLIPPAGE = 0.0001
+ENTRY_SLIPPAGE = SLIPPAGE
 MIN_EQUITY = 15.0
-MAX_OPEN = None
+MAX_OPEN = 3
 PAUSED = False
 MAX_TRADE_LEVERAGE = 2.5
 MIN_STOP_PCT = 0.0025
 MIN_REWARD_RATIO = 1.0
 LOSS_COOLDOWN_SECONDS = 5 * 60  # быстрее повтор после стопа
 SCALP_HOLD_SECONDS = HOLD_HOURS * 60 * 60
-STRATEGY_NAME = "mix"
-DAY_TRADE_MIN = 10
+STRATEGY_NAME = MODEL_ID
 DAY_TRADE_MAX = 20
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS account (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    equity REAL NOT NULL,
-    day TEXT NOT NULL,
-    day_start REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS trades (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    side TEXT NOT NULL,
-    status TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    entry REAL NOT NULL,
-    stop REAL NOT NULL,
-    target REAL NOT NULL,
-    qty REAL NOT NULL,
-    notional REAL NOT NULL,
-    leverage REAL NOT NULL,
-    opened_at TEXT NOT NULL,
-    entry_time INTEGER NOT NULL,
-    closed_at TEXT,
-    exit_price REAL,
-    pnl REAL
-);
-"""
 
 _lock = threading.Lock()
 _status = {
@@ -70,6 +48,11 @@ _status = {
     "source": "",
     "replayed": False,
     "marks": {},
+    "cycle_last_started": None,
+    "cycle_last_completed": None,
+    "cycle_errors": 0,
+    "market_data_errors": 0,
+    "market_error_at": None,
 }
 _universe = {"at": 0.0, "symbols": [], "source": ""}
 
@@ -81,6 +64,13 @@ def snapshot() -> dict:
         marks = dict(_status["marks"])
         watched = _status["watched"]
         source = _status["source"]
+        health = {
+            "cycleLastStartedAt": _status["cycle_last_started"],
+            "cycleLastCompletedAt": _status["cycle_last_completed"],
+            "cycleErrors": _status["cycle_errors"],
+            "marketDataErrors": _status["market_data_errors"],
+            "lastMarketDataErrorAt": _status["market_error_at"],
+        }
     connection = _connect()
     try:
         account = _account(connection)
@@ -100,6 +90,7 @@ def snapshot() -> dict:
         result = _result_line(connection)
         summary = _summary(connection)
         day_n = _day_trades(connection)
+        side_risk = _open_stop_risk_by_side(positions)
     finally:
         connection.close()
     day_pnl = account["equity"] + unrealized - account["day_start"]
@@ -108,7 +99,7 @@ def snapshot() -> dict:
         "equity": round(account["equity"], 2),
         "dayPnl": round(day_pnl, 2),
         "dayTrades": day_n,
-        "dayTradeAim": [DAY_TRADE_MIN, DAY_TRADE_MAX],
+        "dayTradeAim": [0, DAY_TRADE_MAX],
         "halted": account["equity"] < MIN_EQUITY,
         "note": error or note,
         "positions": positions,
@@ -121,8 +112,13 @@ def snapshot() -> dict:
         "leverageCap": MAX_LEVERAGE,
         "maxOpen": MAX_OPEN,
         "risk": RISK_FRACTION,
+        "maxSameSideRiskFraction": RISK_FRACTION * SAME_SIDE_RISK_MULTIPLIER,
+        "openPlannedStopRisk": side_risk,
+        "schemaVersion": SCHEMA_VERSION,
         "paused": PAUSED,
         "summary": summary,
+        "executionModel": MODEL_ID,
+        "health": health,
     }
 
 
@@ -133,9 +129,9 @@ def _summary(connection: sqlite3.Connection) -> dict:
         out[key] = {"n": 0, "target": 0, "stop": 0, "time": 0, "pnl": 0.0}
     for row in rows:
         reason = row["reason"] or ""
-        if reason.startswith("микс") or reason.startswith("watch"):
+        if reason.startswith(("микс", "confirmed-v2", MODEL_ID)):
             key = "mix"
-        elif reason.startswith("объём") or reason.startswith("SMC") or reason.startswith("watch≈"):
+        elif reason.startswith(("объём", "SMC", "watch")):
             key = "volume"
         else:
             key = "old"
@@ -147,12 +143,24 @@ def _summary(connection: sqlite3.Connection) -> dict:
     return out
 
 
+def _record_market_data_error() -> None:
+    with _lock:
+        _status["market_data_errors"] += 1
+        _status["market_error_at"] = _now()
+
+
 def step() -> None:
+    with _lock:
+        _status["cycle_last_started"] = _now()
     try:
         _step()
     except Exception as error:
         with _lock:
+            _status["cycle_errors"] += 1
             _status["error"] = f"Цикл остановился на ошибке: {error}"
+    else:
+        with _lock:
+            _status["cycle_last_completed"] = _now()
 
 
 def start() -> None:
@@ -189,12 +197,14 @@ def _step() -> None:
             position = _open_trade(connection)
         opens = _open_trades(connection)
         marks = {}
+        missing_market_data = False
         for position in opens:
-            mark, forming = _live(position["symbol"])
-            if mark is None or forming is None:
-                continue
-            marks[position["symbol"]] = mark
-            _manage(connection, position, forming, mark)
+            mark, complete = _manage_closed(connection, position, int(time.time()))
+            if mark is not None:
+                marks[position["symbol"]] = mark
+            if not complete:
+                _record_market_data_error()
+                missing_market_data = True
         with _lock:
             _status["marks"] = marks
         opens = _open_trades(connection)
@@ -207,6 +217,8 @@ def _step() -> None:
             note = "Пауза: новых входов нет"
             if opens:
                 note += f". Веду {names} до стопа, цели или времени"
+        elif missing_market_data:
+            note = "Пробел в минутных свечах: новых входов нет"
         elif account["equity"] < MIN_EQUITY and not opens:
             note = "Счёт меньше 15 USDT. Новых входов нет"
         else:
@@ -214,7 +226,7 @@ def _step() -> None:
             opens = _open_trades(connection)
             if opens and note is None:
                 names = ", ".join(_pair(position["symbol"]) for position in opens)
-                note = f"Открыты {names}. Жду стоп, цель или 8 часов"
+                note = f"Открыты {names}. Жду стоп, цель или {HOLD_HOURS} ч"
         with _lock:
             if fresh and clock is not None:
                 _status["lastBar"] = clock
@@ -224,177 +236,161 @@ def _step() -> None:
         connection.close()
 
 
-def _day_trades(connection: sqlite3.Connection) -> int:
-    """Сколько сделок открыто сегодня (UTC-день счёта)."""
-    day = _account(connection)["day"]
-    row = connection.execute(
-        "SELECT COUNT(*) AS n FROM trades WHERE opened_at >= ?",
-        (f"{day}T00:00:00+00:00",),
-    ).fetchone()
-    return int(row["n"] if row else 0)
+def _day_trades(connection: sqlite3.Connection, day: str | None = None) -> int:
+    """Count entries belonging to a single UTC date (not open positions)."""
+    day = day or _account(connection)["day"]
+    return connection.execute(
+        "SELECT COUNT(*) FROM trades WHERE opened_at >= ? AND opened_at < date(?, '+1 day')",
+        (day, day),
+    ).fetchone()[0]
 
 
-def _take_signals(connection: sqlite3.Connection, account: dict) -> str | None:
-    """Набор статистики: цель 10–20 сделок/день. Сильные + watch + V-паттерны + SMC-призрак."""
+def _open_stop_risk_by_side(positions: list[dict]) -> dict[str, float | None]:
+    """Sum modeled stop losses independently by direction, never netting a hedge."""
+    totals: dict[str, float | None] = {"long": 0.0, "short": 0.0}
+    for position in positions:
+        direction = position["side"]
+        if direction not in totals:
+            return {"long": None, "short": None}
+        if totals[direction] is None:
+            continue
+        fill, stop, qty = position["entry"], position["stop"], position["qty"]
+        if not all(isinstance(v, (int, float)) and isfinite(v) and v > 0 for v in (fill, stop, qty)):
+            totals[direction] = None
+            continue
+        side = 1 if direction == "long" else -1
+        slipped_stop = stop * (1 - side * ENTRY_SLIPPAGE)
+        entry_fee = position["entryFee"]
+        if entry_fee is None:
+            entry_fee = qty * fill * TAKER_FEE
+        if not (isinstance(entry_fee, (int, float)) and isfinite(entry_fee) and entry_fee >= 0):
+            totals[direction] = None
+            continue
+        risk = side * (fill - slipped_stop) * qty + entry_fee + slipped_stop * qty * TAKER_FEE
+        if not isfinite(risk):
+            totals[direction] = None
+            continue
+        total = totals[direction] + max(0.0, risk)
+        totals[direction] = total if isfinite(total) else None
+    return totals
+
+
+def _reserve_signal(
+    connection: sqlite3.Connection, item: dict, mark: float, plan: tuple, *,
+    entry_time: int,
+) -> bool:
+    """One short SQLite write transaction. Market-data I/O must happen before it."""
+    symbol, side = item["symbol"], item["side"]
+    signal_time = int(item["entryTime"])
+    key = signal_key(symbol, item["pattern"], side, signal_time)
+    fill, unit_risk, _ = plan
+    if side not in (-1, 1) or not all(isfinite(x) and x > 0 for x in (mark, fill, unit_risk)):
+        return False
+
+    try:
+        with connection:
+            # Reserve the SQLite writer *before* reading portfolio state. A
+            # second worker must see the first worker's entries, fees and caps.
+            connection.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            filled_at = int(entry_time)
+            if not (signal_time + ENTRY_STEP == filled_at <= now < signal_time + 2 * ENTRY_STEP):
+                return False
+            if PAUSED:
+                return False
+            # Keep one authoritative UTC session; never use stale caller equity.
+            connection.execute(
+                "UPDATE account SET day = ?, day_start = equity WHERE id = 1 AND day <> ?",
+                (_stamp(now)[:10], _stamp(now)[:10]),
+            )
+            account = _account(connection)
+            equity = account["equity"]
+            if not isfinite(equity) or equity < MIN_EQUITY:
+                return False
+            if _day_trades(connection, _stamp(filled_at)[:10]) >= DAY_TRADE_MAX:
+                return False
+            opens = _open_trades(connection)
+            if len(opens) >= MAX_OPEN or any(p["symbol"] == symbol for p in opens):
+                return False
+            if _symbol_cooling(connection, symbol) or connection.execute(
+                "SELECT 1 FROM trades WHERE signal_id = ?", (key,),
+            ).fetchone():
+                return False
+            used = sum(p["notional"] for p in opens)
+            direction = "long" if side > 0 else "short"
+            side_risk = _open_stop_risk_by_side(opens)[direction]
+            if side_risk is None:
+                return False
+            side_fraction = RISK_FRACTION * SAME_SIDE_RISK_MULTIPLIER
+            # A new position contributes notional * unit_risk / fill. Its
+            # entry fee lowers equity, therefore also this direction's budget.
+            same_side_notional = (equity * side_fraction - side_risk) / (
+                unit_risk / fill + side_fraction * TAKER_FEE
+            )
+            # Bound notional on equity *after* the entry fee. The risk budget
+            # uses quote's fee/slippage-adjusted unit loss; gaps can exceed it.
+            notional = min(
+                (equity * MAX_LEVERAGE - used) / (1 + TAKER_FEE * MAX_LEVERAGE),
+                equity * MAX_TRADE_LEVERAGE / (1 + TAKER_FEE * MAX_TRADE_LEVERAGE),
+                equity * RISK_FRACTION * fill / unit_risk,
+                same_side_notional,
+            )
+            if notional < 10:
+                return False
+            setup = {"side": direction, "stop": float(item["stop"]),
+                     "target": float(item["target"]), "time": filled_at,
+                     "text": f"{MODEL_ID} {item['letter']}: {item['name']}"}
+            _open(connection, account, setup, mark, symbol, when=_stamp(filled_at),
+                  fill=fill, notional=notional, signal_id=key, commit=False)
+            return True
+    except sqlite3.IntegrityError:
+        # A duplicate is a no-op (including its fee); unrelated constraints
+        # are not quietly interpreted as a duplicate.
+        if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (key,)).fetchone():
+            return False
+        raise
+
+
+def _take_signals(connection: sqlite3.Connection, account: dict) -> str:
+    """Only model timely signals on the exact closed spot minute used by the replay."""
     board = SCANNER.snapshot()
     if not board["updated"]:
-        return "Жду первый разбор 50 монет"
-    today = _day_trades(connection)
-    if today >= DAY_TRADE_MAX:
-        opens = _open_trades(connection)
-        names = ", ".join(_pair(p["symbol"]) for p in opens)
-        return f"Лимит дня {DAY_TRADE_MAX} сделок. Сегодня {today}" + (f". Открыты {names}" if names else "")
-
-    opens = _open_trades(connection)
-    busy = {position["symbol"] for position in opens}
-    used = sum(position["notional"] for position in opens)
+        return "Жду первый разбор рынка"
     opened = []
-    waiting = 0
-    capped = False
-    hungry = today < DAY_TRADE_MIN
-
-    candidates = []
     for item in board["strong"]:
-        status = item.get("outcome", {}).get("status")
-        if status not in {"active", "open"}:
+        if not item.get("paperEligible") or item.get("outcome", {}).get("status") != "active":
             continue
-        if time.time() > item["entryTime"] + HOLD_HOURS * 3600:
+        symbol, signal_at = item["symbol"], int(item["entryTime"])
+        entry_at = signal_at + ENTRY_STEP
+        now = int(time.time())
+        seen = item.get("paperSeenAt", board["updated"])
+        if not signal_at <= seen < entry_at or not entry_at <= now < entry_at + ENTRY_STEP:
             continue
-        letter = item.get("letter", "?")
-        tag = "микс" if letter in {"A", "B", "C"} else "объём"
-        candidates.append({
-            "symbol": item["symbol"],
-            "side": item["side"],
-            "stop": float(item["stop"]),
-            "target": float(item["target"]),
-            "level": float(item["entry"]),
-            "text": f"{tag} {letter}: {item['name']}",
-            "need_cross": False,
-            "priority": 0 if letter in {"A", "B", "C"} else 2,
-        })
-    for item in board.get("watch") or []:
-        # готовые всегда; недозрелые — если ещё мало сделок за день
-        if not item.get("ready") and not hungry:
+        if connection.execute("SELECT 1 FROM trades WHERE signal_id = ?", (
+            signal_key(symbol, item["pattern"], item["side"], signal_at),
+        )).fetchone():
             continue
-        if not item.get("ready") and item.get("missing") and any("против" in m for m in item["missing"]):
-            continue
-        letter = item.get("letter", "?")
-        tag = "watch" if item.get("ready") else "watch≈"
-        candidates.append({
-            "symbol": item["symbol"],
-            "side": item["side"],
-            "stop": float(item["stop"]),
-            "target": float(item["target"]),
-            "level": float(item["level"]),
-            "text": f"{tag} {letter}: {item['name']}",
-            "need_cross": True,
-            "priority": 1 if item.get("ready") else 3,
-        })
-
-    # План входа из SMC-карты (SK Fib / свежий BOS) — готовый сигнал на закрытой свече, не старше 2 свечей 15m
-    for symbol in list(board.get("coins") or {})[:30]:
-        if symbol in busy:
-            continue
-        coin = SCANNER.coin(symbol)
-        plan = (coin or {}).get("map", {}).get("plan") if coin else None
-        if not plan or plan.get("status") != "enter":
-            continue
-        if time.time() - plan.get("time", 0) > 2 * 15 * 60:
-            continue
-        candidates.append({
-            "symbol": symbol,
-            "side": int(plan["side"]),
-            "stop": float(plan["stop"]),
-            "target": float(plan["tp1"]),
-            "level": float(plan["entry"]),
-            "text": f"план: {plan['name']} · {plan.get('why', '')}",
-            "need_cross": False,
-            "priority": 2,
-        })
-
-    # SMC ghost из кэша сканера, если день ещё «голодный» (без тяжёлого analyze на каждый цикл)
-    if hungry:
-        for symbol in list(board.get("coins") or {})[:20]:
-            if symbol in busy:
-                continue
-            coin = SCANNER.coin(symbol)
-            ghost = (coin or {}).get("map", {}).get("ghost") if coin else None
-            if not ghost or ghost.get("stop") is None or ghost.get("target") is None:
-                continue
-            side = 1 if ghost.get("bull") else -1
-            candidates.append({
-                "symbol": symbol,
-                "side": side,
-                "stop": float(ghost["stop"]),
-                "target": float(ghost["target"]),
-                "level": float(ghost.get("open") or coin.get("price") or 0),
-                "text": f"SMC призрак: {ghost.get('text') or ghost.get('reason') or 'сценарий'}",
-                "need_cross": False,
-                "priority": 4,
-            })
-
-    candidates.sort(key=lambda c: c["priority"])
-
-    for item in candidates:
-        if _day_trades(connection) >= DAY_TRADE_MAX:
-            break
-        if item["symbol"] in busy:
-            continue
-        side = "long" if item["side"] > 0 else "short"
-        stop, target, level = item["stop"], item["target"], item["level"]
         try:
-            mark = float(fetch_ticker(item["symbol"], "spot")["lastPrice"])
-        except Exception:
-            waiting += 1
+            candles = fetch_klines(symbol, "1m", 1, end_time=entry_at * 1000 - 1, market=MARKET)
+        except (RuntimeError, OSError, ValueError, KeyError):
+            _record_market_data_error()
             continue
-        if item["need_cross"]:
-            pad = abs(level) * 0.0005
-            if side == "long" and mark < level - pad:
-                continue
-            if side == "short" and mark > level + pad:
-                continue
-        risk = (mark - stop) if side == "long" else (stop - mark)
-        reward = (target - mark) if side == "long" else (mark - target)
-        if risk <= 0 or reward / risk < MIN_REWARD_RATIO:
+        if len(candles) != 1:
+            _record_market_data_error()
             continue
-        stop_pct = risk / mark
-        if stop_pct < MIN_STOP_PCT:
+        candle = candles[0]
+        bar_time = int(candle.open_time.timestamp())
+        as_of = int(time.time())
+        if (int(candle.close_time.timestamp()) != bar_time + ENTRY_STEP - 1
+                or candle.close_time.timestamp() > as_of):
             continue
-        if _symbol_cooling(connection, item["symbol"]):
-            continue
-        equity = _account(connection)["equity"]
-        room = equity * MAX_LEVERAGE - used
-        if room < 10:
-            capped = True
-            continue
-        notional = min(room, equity * MAX_TRADE_LEVERAGE, equity * RISK_FRACTION / stop_pct)
-        if notional < 10:
-            capped = True
-            continue
-        setup = {
-            "side": side,
-            "entry": mark,
-            "stop": stop,
-            "target": target,
-            "time": int(time.time()),
-            "text": item["text"],
-        }
-        _open(connection, account, setup, mark, item["symbol"], notional=notional)
-        used += notional
-        busy.add(item["symbol"])
-        opened.append(f"{_pair(item['symbol'])} {'лонг' if side == 'long' else 'шорт'}")
-        account = _account(connection)
-    today = _day_trades(connection)
+        plan = entry_quote(signal_at, bar_time, candle.close, as_of, item["side"],
+                           float(item["stop"]), float(item["target"]))
+        if plan is not None and _reserve_signal(connection, item, candle.close, plan, entry_time=entry_at):
+            opened.append(_pair(symbol))
     if opened:
-        extra = ". Плечо забито" if capped else ""
-        return f"Вошёл: {', '.join(opened)}. Сегодня {today}/{DAY_TRADE_MAX} (цель {DAY_TRADE_MIN}+){extra}"
-    if capped:
-        return f"Сигналы есть, плечо 20 занято. Сегодня {today}/{DAY_TRADE_MAX}"
-    if waiting:
-        return f"Сигнал есть, цену не получил. Сегодня {today}/{DAY_TRADE_MAX}"
-    if opens:
-        return f"Открыты {', '.join(_pair(p['symbol']) for p in opens)}. Сегодня {today}/{DAY_TRADE_MAX}, цель {DAY_TRADE_MIN}–{DAY_TRADE_MAX}/день"
-    return f"Ищу входы · сегодня {today}/{DAY_TRADE_MAX}, цель {DAY_TRADE_MIN}–{DAY_TRADE_MAX} сделок/день"
+        return "Новые бумажные позиции: " + ", ".join(opened)
+    return "Слежу за подтверждёнными сигналами"
 
 
 def _limit_alive(symbol: str, side: str, entry: float, stop: float, since: int) -> bool:
@@ -563,7 +559,7 @@ def _result_line(connection: sqlite3.Connection) -> str:
         return f"Депозит {START_EQUITY:.0f} USDT. Сделок ещё нет"
     mix, old = [], []
     for row in rows:
-        (mix if (row["reason"] or "").startswith("микс") else old).append(row)
+        (mix if (row["reason"] or "").startswith(("микс", "confirmed-v2")) else old).append(row)
 
     def fmt(group: list) -> str:
         pnl = sum(row["pnl"] or 0 for row in group)
@@ -624,6 +620,38 @@ def _pair(symbol: str) -> str:
     return symbol[:-4] + "/USDT" if symbol.endswith("USDT") else symbol
 
 
+def _manage_closed(connection, position, as_of):
+    """Replay only contiguous closed spot minutes; never step over a missing candle."""
+    entry_at = position["entryTime"]
+    timeout = entry_at + SCALP_HOLD_SECONDS
+    close_through = min(as_of // ENTRY_STEP * ENTRY_STEP, timeout)
+    count = (close_through - entry_at) // ENTRY_STEP
+    if count <= 0:
+        return position["entry"], True
+    try:
+        candles = fetch_klines(position["symbol"], "1m", count,
+                               end_time=close_through * 1000 - 1, market=MARKET)
+    except (RuntimeError, OSError, ValueError, KeyError):
+        return None, False
+    side = 1 if position["side"] == "long" else -1
+    mark = None
+    for index, candle in enumerate(candles):
+        start = int(candle.open_time.timestamp())
+        if (start != entry_at + index * ENTRY_STEP
+                or int(candle.close_time.timestamp()) != start + ENTRY_STEP - 1
+                or candle.close_time.timestamp() > close_through):
+            return mark, False
+        mark = candle.close
+        end = start + ENTRY_STEP
+        result = exit_on_bar(side, position["stop"], position["target"],
+                             candle.open, candle.high, candle.low, candle.close, timed=end >= timeout)
+        if result is not None:
+            status, price = result
+            _close(connection, position, status, price, when=_stamp(end))
+            return mark, True
+    return mark, len(candles) == count
+
+
 def _manage(connection: sqlite3.Connection, position: dict, bar: Bar, mark: float) -> None:
     probe = bar
     if bar.time <= position["entryTime"] + 60:
@@ -634,12 +662,15 @@ def _manage(connection: sqlite3.Connection, position: dict, bar: Bar, mark: floa
     else:
         stop_hit = probe.high >= position["stop"]
         target_hit = probe.low <= position["target"]
+    long = position["side"] == "long"
+    slip = 1 - ENTRY_SLIPPAGE if long else 1 + ENTRY_SLIPPAGE
     if stop_hit:
-        _close(connection, position, "stop", position["stop"])
+        base = min(probe.open, position["stop"]) if long else max(probe.open, position["stop"])
+        _close(connection, position, "stop", base * slip)
     elif target_hit:
-        _close(connection, position, "target", position["target"])
+        _close(connection, position, "target", position["target"] * slip)
     elif bar.time >= position["entryTime"] + SCALP_HOLD_SECONDS:
-        _close(connection, position, "time", mark)
+        _close(connection, position, "time", mark * slip)
 
 
 def _still_at_entry(setup: dict, mark: float) -> bool:
@@ -659,6 +690,8 @@ def _open(
     fill: float | None = None,
     fee_rate: float | None = None,
     notional: float | None = None,
+    signal_id: str | None = None,
+    commit: bool = True,
 ) -> None:
     equity = account["equity"]
     price = fill if fill is not None else mark * (1 + ENTRY_SLIPPAGE if setup["side"] == "long" else 1 - ENTRY_SLIPPAGE)
@@ -672,12 +705,12 @@ def _open(
     qty = notional / price
     leverage = notional / equity
     fee = notional * (TAKER_FEE if fee_rate is None else fee_rate)
-    connection.execute("UPDATE account SET equity = ? WHERE id = 1", (equity - fee,))
+    connection.execute("UPDATE account SET equity = equity - ? WHERE id = 1", (fee,))
     connection.execute(
         """
         INSERT INTO trades (
-            symbol, side, status, reason, entry, stop, target, qty, notional, leverage, opened_at, entry_time
-        ) VALUES (?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            symbol, side, status, reason, entry, stop, target, qty, notional, leverage, opened_at, entry_time, signal_id, entry_fee
+        ) VALUES (?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             symbol,
@@ -691,9 +724,12 @@ def _open(
             leverage,
             _now() if when is None else when,
             setup["time"],
+            signal_id,
+            fee,
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
 
 
 def _close(connection: sqlite3.Connection, position: dict, status: str, price: float, when: str | None = None) -> None:
@@ -702,10 +738,15 @@ def _close(connection: sqlite3.Connection, position: dict, status: str, price: f
     else:
         gross = (position["entry"] - price) * position["qty"]
     exit_fee = position["qty"] * price * TAKER_FEE
-    entry_fee = position["notional"] * TAKER_FEE
-    pnl = gross - exit_fee - entry_fee
-    account = _account(connection)
-    connection.execute(
+    entry_fee = position.get("entryFee")
+    if entry_fee is None:
+        entry_fee = position["notional"] * TAKER_FEE
+    if position.get("reason", "").startswith(MODEL_ID):
+        pnl = position["qty"] * unit_pnl(1 if position["side"] == "long" else -1,
+                                          position["entry"], price)
+    else:
+        pnl = gross - exit_fee - entry_fee
+    updated = connection.execute(
         """
         UPDATE trades
         SET status = ?, closed_at = ?, exit_price = ?, pnl = ?
@@ -713,48 +754,41 @@ def _close(connection: sqlite3.Connection, position: dict, status: str, price: f
         """,
         (status, _now() if when is None else when, price, pnl, position["id"]),
     )
-    connection.execute("UPDATE account SET equity = ? WHERE id = 1", (account["equity"] + gross - exit_fee,))
+    if updated.rowcount:
+        connection.execute("UPDATE account SET equity = equity + ? WHERE id = 1", (gross - exit_fee,))
     connection.commit()
 
 
 def _adopt_strategy(connection: sqlite3.Connection, account: dict) -> dict:
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(account)")}
-    if "strategy" not in columns:
-        connection.execute("ALTER TABLE account ADD COLUMN strategy TEXT")
-    row = connection.execute("SELECT strategy FROM account WHERE id = 1").fetchone()
-    if row and row["strategy"] == STRATEGY_NAME:
-        return account
-    connection.execute(
-        "UPDATE account SET strategy = ?, equity = ?, day = ?, day_start = ? WHERE id = 1",
-        (STRATEGY_NAME, START_EQUITY, _today(), START_EQUITY),
-    )
-    connection.commit()
-    return {**account, "equity": START_EQUITY, "day": _today(), "day_start": START_EQUITY}
+    # Never reset money just because a label changed. The strategy series and
+    # its history live in their own database; a different series needs a new DB.
+    with connection:
+        connection.execute(
+            "UPDATE account SET strategy = ? WHERE id = 1 AND strategy IS NULL",
+            (STRATEGY_NAME,),
+        )
+        row = connection.execute("SELECT strategy FROM account WHERE id = 1").fetchone()
+        if not row or row["strategy"] != STRATEGY_NAME:
+            raise ValueError("Incompatible paper series; use a separate paper database")
+    return _account(connection)
 
 
 def _account(connection: sqlite3.Connection) -> dict:
     row = connection.execute("SELECT equity, day, day_start FROM account WHERE id = 1").fetchone()
     if row is None:
-        day = _today()
-        connection.execute(
-            "INSERT INTO account (id, equity, day, day_start) VALUES (1, ?, ?, ?)",
-            (START_EQUITY, day, START_EQUITY),
-        )
-        connection.commit()
-        return {"equity": START_EQUITY, "day": day, "day_start": START_EQUITY}
-    return {"equity": row["equity"], "day": row["day"], "day_start": row["day_start"]}
+        raise RuntimeError("Paper account not initialized")
+    return dict(row)
 
 
 def _roll_day(account: dict, connection: sqlite3.Connection) -> dict:
     today = _today()
-    if account["day"] == today:
-        return account
-    connection.execute(
-        "UPDATE account SET day = ?, day_start = ? WHERE id = 1",
-        (today, account["equity"]),
-    )
-    connection.commit()
-    return {**account, "day": today, "day_start": account["equity"]}
+    if account["day"] != today:
+        with connection:
+            connection.execute(
+                "UPDATE account SET day = ?, day_start = equity WHERE id = 1 AND day <> ?",
+                (today, today),
+            )
+    return _account(connection)
 
 
 def _open_trades(connection: sqlite3.Connection) -> list[dict]:
@@ -781,6 +815,7 @@ def _trade_dict(row: sqlite3.Row) -> dict:
         "target": row["target"],
         "qty": row["qty"],
         "notional": row["notional"],
+        "entryFee": row["entry_fee"],
         "leverage": row["leverage"],
         "openedAt": row["opened_at"],
         "entryTime": row["entry_time"],
@@ -871,10 +906,11 @@ def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
-    connection.executescript(SCHEMA)
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(trades)")}
-    if "symbol" not in columns:
-        connection.execute("ALTER TABLE trades ADD COLUMN symbol TEXT NOT NULL DEFAULT 'BTCUSDT'")
+    try:
+        ensure_schema(connection, equity=START_EQUITY, day=_today(), strategy=STRATEGY_NAME)
+    except BaseException:
+        connection.close()
+        raise
     return connection
 
 

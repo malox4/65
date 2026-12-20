@@ -242,9 +242,10 @@ def write_doc(stats: dict) -> None:
         lines.append(f"| {float(key):.0%} | {item['final']:.0f}$ | {item['drawdown']:.0%} |")
     worst = sorted(folio["months"], key=lambda row: row["r"])[:2]
     deepest = min(item["drawdown"] for item in folio["risks"].values())
+    worst_labels = ", ".join(f"{row['month']}: {row['r']:+.1f} стопа" for row in worst)
     lines += [
         "",
-        f"Важно: край маленький. Плохие месяцы бывают ({', '.join(f'{row['month']}: {row['r']:+.1f} стопа' for row in worst)}). "
+        f"Важно: край маленький. Плохие месяцы бывают ({worst_labels}). "
         f"Худшая просадка при самом большом риске {deepest:.0%}. Кандидатов выбирали, уже видя отложенный период, "
         "поэтому на будущем результат может быть хуже. Нужна проверка вперёд на бумаге.",
         "",
