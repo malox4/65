@@ -19,11 +19,20 @@ policy (3× recent minute ATR, bounded 0.65–1.25% before tick constraints, 2R 
 These are controlled rule-level comparisons rather than the strategy's preferred
 exit, actual execution or a claim of independent outcomes across assets.
 
-The exclusion list is frozen on two disjoint November splits (10–19 and
+The screening labels are frozen on two disjoint November splits (10–19 and
 20–30, UTC), not on December results. To label repeated negative, each split
 and each exit policy needs at least 25 resolved opportunities, 5 UTC dates,
 5 distinct coins and mean after-cost outcome below −0.05R. Zero unambiguous
 votes in both November segments is a separate dormancy label; it is not a loss.
+The active profile excludes only repeated negative rules corroborated by a
+separate H1 methodology using fit-only January–August selections and
+September–November validation. H1 criteria: at least 5 markets, both sides,
+100 resolves, 70% of eligible profile averages negative, weighted mean ≤−0.10R
+on each of the all-market and Fleet19 subsets, zero original selection passes.
+Those subsets overlap; they are not independent replications. References:
+[H1 run](https://github.com/malox4/65/blob/25b856b5ecd833e847fab1ce8c217d1d19bde6b0/orbit/repo50_individual_report.json)
+and the accompanying saved `repo50_individual_matrix.csv.gz`. The broad
+standalone screen alone does not establish that the vote is harmful in a council.
 Insufficient or conflicting evidence is not a reason to disable a rule.
 The December 1–19 comparator applies the same 70% of the entire enabled
 roster, with deterministic one-per-window selection and uniform paper exits.
