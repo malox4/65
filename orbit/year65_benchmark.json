@@ -1,0 +1,28 @@
+{
+  "baseline": {
+    "start": 300,
+    "ending_realized": 178.03587144496484,
+    "realized_return_pct": -40.65470951834506,
+    "closed": 1366,
+    "wins": 553,
+    "win_pct": 40.48316251830161,
+    "open": 0,
+    "admitted": 1366,
+    "skipped": 1526,
+    "realized_drawdown_pct": 47.290188206967926,
+    "note": "Realized equity only, open P&L excluded, no liquidation/funding/slippage; simulated risk budget, not actual leverage."
+  },
+  "loss_review": {
+    "('ADJUSTED_STOP', 'gave_back_favorable_excursion')": 1,
+    "('INITIAL_STOP', 'gave_back_favorable_excursion')": 3,
+    "('INITIAL_STOP', 'thesis_invalidated_before_1R')": 32,
+    "('TP', 'thesis_invalidated_before_1R')": 1
+  },
+  "profit_factor": 0.9797336020067706,
+  "blockers": {
+    "modeled mean net return not positive": 254,
+    "Portfolio paper-risk limit or net payoff failed": 100,
+    "net reward:risk below 1.5": 6,
+    "fewer than two aligned closed timeframes": 66
+  }
+}
