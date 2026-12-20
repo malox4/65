@@ -21,6 +21,8 @@ class Replay(unittest.TestCase):
         r,trades,log=replay(rows,'first',T+Delta(hours=1))
         self.assertEqual(r['closed'],1)
         self.assertEqual(r['end_wallet'],298.5)
+        self.assertEqual(r['comparable_picks'],1)
+        self.assertEqual(r['mean_r_vs_shadow_median'],-9)
         self.assertEqual(trades[0]['symbol'],'A')
         self.assertEqual([x['selection'] for x in log],['SELECTED','SHADOW'])
 
