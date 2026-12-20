@@ -79,7 +79,7 @@ def risk(p,policy,active=(),equity=None):
 def canonical(v):return json.dumps(v,sort_keys=True,allow_nan=False,separators=(',',':'),default=str)
 def digest(v):return hashlib.sha256(canonical(v).encode()).hexdigest()
 
-def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None,govern_db=None,strategy_votes=None):
+def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learning=None,govern_db=None,strategy_votes=None,mentor_inputs=None):
     events=list(events)
     base=[e for e in events if e.get('family') not in EXTRA]
     snap=snapshot(bars,t,p,base,symbol)
@@ -88,6 +88,12 @@ def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learnin
     sizing=risk(p,policy,active)
     snap['evidence']['desk_data']=extra
     if strategy_votes is not None:snap['evidence']['strategy_votes']=strategy_votes
+    if mentor_inputs is not None:
+        from orbit.mentor_council65 import from_minutes
+        try:
+            snap['evidence']['mentor_evidence']=from_minutes(symbol,snap['asof'],p.direction,**mentor_inputs)
+        except (ValueError,KeyError,TypeError,OSError) as exc:
+            snap['blockers'].append('Mentor evidence unavailable: '+type(exc).__name__)
     snap['evidence']['desk_risk']=sizing
     if learning is not None:
         if (stamp(learning['asof'])!=stamp(snap['asof']) or learning['symbol'].upper()!=symbol.upper()
@@ -197,6 +203,9 @@ def main():
     a=sub.add_parser('review');a.add_argument('symbol');a.add_argument('time')
     for key in ('entry','sl','tp'):a.add_argument(key,type=float)
     a.add_argument('--archive',default='perp');a.add_argument('--events');a.add_argument('--learning-advice');a.add_argument('--astra',action='store_true')
+    a.add_argument('--mentor-minute-csv',help='Opt-in: minute OHLCV with UTC open_time and columns 1,2,3,4,5,7,10')
+    a.add_argument('--mentor-btc-minute-csv');a.add_argument('--mentor-tick',type=float)
+    a.add_argument('--mentor-events',help='Optional updated exact-profile shadow event archive')
     a.add_argument('--equity',type=float,default=300);a.add_argument('--max-dollars',type=float,default=10)
     for cmd in ('activate','postmortem'):
         a=sub.add_parser(cmd);a.add_argument('ticket')
@@ -204,12 +213,19 @@ def main():
     x=ap.parse_args();db=journal(x.db)
     if x.cmd=='review':
         events=json.load(open(x.events)) if x.events else []
-        call=None
+        call=None;mentor_inputs=None
+        if any(v is not None for v in (x.mentor_minute_csv,x.mentor_btc_minute_csv,x.mentor_tick,x.mentor_events)):
+            if not (x.mentor_minute_csv and x.mentor_btc_minute_csv and x.mentor_tick):raise ValueError('Both minute CSVs and symbol tick required')
+            def read_minutes(path):
+                z=pd.read_csv(path);z.index=pd.to_datetime(z.pop('open_time'),utc=True)
+                return z.rename(columns={str(k):k for k in (1,2,3,4,5,7,10)})
+            mentor_inputs=dict(minutes=read_minutes(x.mentor_minute_csv),btc_minutes=read_minutes(x.mentor_btc_minute_csv),tick=x.mentor_tick)
+            if x.mentor_events:mentor_inputs['events_path']=x.mentor_events
         if x.astra:
             from orbit.astra65 import Astra
-            call=Astra(max_dollars=x.max_dollars,max_calls=44)
+            call=Astra(max_dollars=x.max_dollars,max_calls=56 if mentor_inputs is not None else 44)
         r=review(load_bars(x.archive,x.symbol.upper()),x.symbol,pd.Timestamp(x.time),Position.open(x.entry,x.sl,x.tp),
-                 events,Policy(equity=x.equity),call=call,learning=json.load(open(x.learning_advice)) if x.learning_advice else None,govern_db=db)
+                 events,Policy(equity=x.equity),call=call,learning=json.load(open(x.learning_advice)) if x.learning_advice else None,govern_db=db,mentor_inputs=mentor_inputs)
         k=save_ticket(db,r);print(canonical(dict(id=k,**r)))
     elif x.cmd=='activate':print(activate_paper(db,x.ticket))
     elif x.cmd=='postmortem':print(canonical(postmortem(db,x.ticket)))
@@ -219,3 +235,4 @@ def main():
             try:print(canonical(ingest(db,json.loads(line),x.archive)),flush=True)
             except (ValueError,KeyError,TypeError) as e:print(canonical({'status':'REJECT','reason':str(e)}),flush=True)
 if __name__=='__main__':main()
+

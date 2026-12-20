@@ -54,10 +54,14 @@ def governance(db,report,call):
         out['auditor'].append('Hard risk gate or judge declined');return out
     second=debate.get('second',[])
     yes=[x for x in second if x['action']=='APPROVE'];no=[x for x in second if x['action']=='REJECT']
-    if len({x['role'] for x in second})!=21 or debate.get('risk_veto'):
+    from orbit.entry_council65 import ALL_ROLES
+    from orbit.mentor_council65 import MENTOR_ROLES
+    mentor_enabled='mentor_evidence' in snap['evidence']
+    expected=set(ALL_ROLES+MENTOR_ROLES if mentor_enabled else ALL_ROLES)
+    if len(second)!=len(expected) or {x['role'] for x in second}!=expected or debate.get('risk_veto') or (mentor_enabled and not debate.get('mentor_pass')):
         out['auditor'].append('Incomplete council or risk veto');return out
     def weight(v):return stats.get(v['role'],{}).get('influence',1.)
-    if sum(map(weight,yes))<=sum(map(weight,no)):
+    if sum(weight(v) for v in yes if v['role'] in ALL_ROLES)<=sum(weight(v) for v in no if v['role'] in ALL_ROLES):
         out['auditor'].append('History-weighted support insufficient');return out
     # The judge selects the winning argument, treasury/auditor verify the choice.
     winner=next((v for v in yes if v['role']==out['judgment'].get('winner_role')),None)
@@ -109,3 +113,4 @@ def record_feedback(db,k,report,post,closed_at):
     with db:
         for role,action in opinions.items():
             db.execute('INSERT OR IGNORE INTO governance_feedback VALUES (?,?,?,?,?,?,?)',(k,role,report['asof'],closed_at,action,positive,net_R))
+
