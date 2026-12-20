@@ -29,14 +29,17 @@ def agg(a,n):
 def signed(a,b):
     return np.where(a,1,np.where(b,-1,0)).astype(np.int8)
 
-def channels(a,tick,symbol):
+def native_series(a,minutes):
+    return Series(a.tolist(),minutes*60)
+
+def channels(a,tick,symbol,context=None,minutes=60,market=None,events=None):
     t,o,h,l,c,v,_=a.T
-    s=agg(a,1)
-    market=Market(symbol+'USDT',s,agg(a,1),agg(a,4),None,None)
+    s=native_series(a,minutes)
+    if market is None:market=Market(symbol+'USDT',s,*(context[:2] if context else (agg(a,1),agg(a,4))),None,None)
     A=market.atr
     rules={key:np.zeros(len(c),np.int8) for key in ('trend_pullback','order_block','sweep_fvg',
         'squeeze','bos_retest','choch','range_retest','volume_reversal','vwap_reclaim','rsi_divergence')}
-    for e in detect(market):
+    for e in (events if events is not None else detect(market)):
         if e['pattern'] in rules:
             rules[e['pattern']][e['i']]=e['side']
     h4=np.array([market.h4_trend(i) for i in range(len(c))])
@@ -116,12 +119,14 @@ def past(s,n=3):
 def votes(values,n=3):
     x=np.array([past(v,n) for v in values])
     return (x==1).sum(0),(x==-1).sum(0)
-def extra(a,tick,s,btc,delta):
-    rules,_,A=channels(a,tick,s)
-    market=Market(s+'USDT',agg(a,1),agg(a,1),agg(a,4),agg(btc,1),agg(btc,1))
+def extra(a,tick,s,btc,delta,context=None,minutes=60):
+    h1,h4,bh1=context if context else (agg(a,1),agg(a,4),agg(btc,1))
+    market=Market(s+'USDT',native_series(a,minutes),h1,h4,native_series(btc,minutes),bh1)
+    events=detect(market)
+    rules,_,A=channels(a,tick,s,context,minutes,market,events)
     t,o,h,l,c,v,q=a.T
     for k in ['double','head_shoulders','flag','btc_divergence']:rules[k]=np.zeros(len(c),np.int8)
-    for event in detect(market):
+    for event in events:
         if event['pattern'] in ('double','head_shoulders','flag','btc_divergence'):
             rules[event['pattern']][event['i']]=event['side']
     for k in list(rules):
@@ -208,8 +213,8 @@ def sweep(h,l,c,a):
                         setup=None
             if L[i]<low<C[i]<high:setup=(i,high);low=np.nan;gap=None
 bases='trend_pullback order_block sweep_fvg squeeze bos_retest choch range_retest volume_reversal vwap_reclaim rsi_divergence brake DR tape matic ob_inside buy_sell_v1 liq_ob sessions_margin ultra double head_shoulders flag btc_divergence old_OB old_CHoCH beta_lag residual_revert flow_break absorption failed_break engulf pinbar bb_return rsi_exit donchian triangle momentum_1h trend_flow repo_3_bars3 ten_3_bars3 families_2 families_3'.split()
-def fifty(a,tick,symbol,btc,delta):
-    z,ratio=extra(a,tick,symbol,btc,delta)
+def fifty(a,tick,symbol,btc,delta,context=None,minutes=60):
+    z,ratio=extra(a,tick,symbol,btc,delta,context,minutes)
     t,o,h,l,c,v,q=a.T
     A=ratio*c
     rules={k:z[k] for k in bases}

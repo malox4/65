@@ -18,8 +18,13 @@ COST=.0022
 GRID=[(s,t) for s in (.8,1.2,1.8) for t in (2.,2.5,3.)]
 def kernel():
     path='/tmp/repo50_individual_kernel.so'
-    import subprocess
-    subprocess.run(['g++','-O3','-shared','-fPIC','orbit/repo50_individual_kernel.cpp','-o',path],check=True)
+    import subprocess,os,tempfile
+    fd,tmp=tempfile.mkstemp(suffix='.so',dir='/tmp');os.close(fd)
+    try:
+        subprocess.run(['g++','-O3','-shared','-fPIC','orbit/repo50_individual_kernel.cpp','-o',tmp],check=True)
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
     lib=ctypes.CDLL(path)
     arr=np.ctypeslib.ndpointer(dtype=np.float64,ndim=1,flags='C_CONTIGUOUS')
     ints=np.ctypeslib.ndpointer(dtype=np.int32,ndim=1,flags='C_CONTIGUOUS')
