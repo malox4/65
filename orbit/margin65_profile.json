@@ -1,0 +1,18 @@
+{
+  "mode": "PAPER_ONLY",
+  "virtual_equity_usd": 300,
+  "leverage": 20,
+  "margin_mode_target": "CROSS",
+  "min_margin_usd": 20,
+  "min_notional_usd": 400,
+  "margin_tiers_usd": [20, 30],
+  "risk_fraction_per_position": 0.01,
+  "aggregate_initial_stop_risk_fraction": 0.03,
+  "maximum_simultaneous_positions": 3,
+  "portfolio_margin_fraction_cap": 0.5,
+  "modeled_round_trip_fee": 0.0016,
+  "extra_slippage_reserve": 0.0004,
+  "funding_stress_per_trade": 0.0002,
+  "live_activation": "BLOCKED_UNTIL_MARK_FUNDING_AND_FRESH_FEED",
+  "note": "Research-mode risk settings are assumed, not exchange limits. No real funds and no brokerage orders."
+}

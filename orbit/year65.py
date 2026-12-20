@@ -78,18 +78,25 @@ def transport(ctx):
         raise ValueError('Unknown role '+str(role))
     return call
 
-def run(rows,archive):
+def run(rows,archive,margin=False):
     db=sqlite3.connect(':memory:');learner=L.Learner(recent_days=45);equity=300.;active={};queue=[];seq=0;peak=equity;dd=0.
     log=[];trades=[];count=Counter();quarter={g:Counter() for g in YEAR};cache={}
+    # Paper-only experiment: preserve prior baseline, reserve 0.04% slippage + 0.02% funding stress.
+    # Actual funding and mark-price series are absent; do not represent stress as observed funding.
+    extra=.0006 if margin else 0.
+    def policy_for(e):
+        return Policy(equity=e,risk_fraction=.01,aggregate_risk_fraction=.03,
+                      max_notional_fraction=10.,min_margin=20.,extra_cost_rate=extra) if margin else Policy(equity=e)
     def settle(t):
         nonlocal equity,peak,dd
         while queue and queue[0][0]<=t:
             end,_,coin,r,report=heapq.heappop(queue);pos=active.pop(coin)
-            pnl=pos['notional']*r.net/100;equity+=pnl;peak=max(peak,equity);dd=max(dd,(peak-equity)/peak)
-            record_feedback(db,pos['ticket'],report,{'net_R':r.net_R,'net_pct':r.net},end.isoformat())
+            net=r.net-extra*100
+            pnl=pos['notional']*net/100;equity+=pnl;peak=max(peak,equity);dd=max(dd,(peak-equity)/peak)
+            record_feedback(db,pos['ticket'],report,{'net_R':net/100/(abs(r.entry-r.stop)/r.entry+FEE+extra),'net_pct':net},end.isoformat())
             g=next((g for g,(s,e) in YEAR.items() if pd.Timestamp(s,tz='UTC')<=end<pd.Timestamp(e,tz='UTC')),None)
-            if g:quarter[g]['pnl']+=pnl;quarter[g]['closed']+=1;quarter[g]['wins']+=r.net>0
-            trades.append(dict(coin=coin,t=r.t,end=end.isoformat(),direction=r.direction,variant=r.variant,entry=r.entry,stop=r.stop,target=r.target,net=r.net,pnl=pnl,equity=equity,notional=pos['notional'],exit_reason=r.exit_reason,mfe_R=r.mfe_R,mae_R=r.mae_R,postmortem=r.postmortem,winner=report['governance']['winning_argument']['role']))
+            if g:quarter[g]['pnl']+=pnl;quarter[g]['closed']+=1;quarter[g]['wins']+=net>0
+            trades.append(dict(coin=coin,t=r.t,end=end.isoformat(),direction=r.direction,variant=r.variant,entry=r.entry,stop=r.stop,target=r.target,net=net,pnl=pnl,equity=equity,notional=pos['notional'],exit_reason=r.exit_reason,mfe_R=r.mfe_R,mae_R=r.mae_R,postmortem=r.postmortem,winner=report['governance']['winning_argument']['role']))
     for (t,coin),q in rows.sort_values(['t','coin','variant','direction']).groupby(['t','coin'],sort=True):
         ts=pd.Timestamp(t);settle(ts);learner.advance(ts);g=q.iloc[0].group;quarter[g]['opportunities']+=1
         options=[]
@@ -103,7 +110,7 @@ def run(rows,archive):
             if coin not in cache:cache[coin]=load_bars(archive,coin)
             ctx={k:getattr(r,k) for k in L.FEATURES};ctx.update(direction=r.direction,variant=r.variant)
             advice=dict(symbol=coin,direction=r.direction,asof=ts.isoformat(),variant=r.variant,forecast=pred,recommendation='PAPER_RESEARCH_ONLY',directional_confirmation=True)
-            try:report=review(cache[coin],coin,ts,Position.open(r.entry,r.stop,r.target),policy=Policy(equity=equity),active=list(active.values()),call=transport(ctx),learning=advice,govern_db=db)
+            try:report=review(cache[coin],coin,ts,Position.open(r.entry,r.stop,r.target),policy=policy_for(equity),active=list(active.values()),call=transport(ctx),learning=advice,govern_db=db)
             except ValueError as ex:why='DATA_GAP';attempts.append(str(ex));continue
             count['council_candidates']+=1
             attempts.append(dict(variant=r.variant,direction=int(r.direction),status=report['status'],blockers=report['council']['blockers'],governance=report.get('governance',{}).get('auditor',[]),votes=report.get('debate',{}).get('support') if isinstance(report.get('debate'),dict) else None))
@@ -119,7 +126,7 @@ def run(rows,archive):
         for r in q.itertuples(index=False):learner.register(r)
     settle(CUTOFF)
     stats=trust(db,CUTOFF)
-    return dict(start=300,ending_realized=equity,realized_return_pct=(equity/300-1)*100,closed=len(trades),open=len(active),wins=sum(x['net']>0 for x in trades),realized_drawdown_pct=dd*100,counts=dict(count),quarter={g:dict(q) for g,q in quarter.items()},role_scores=stats),pd.DataFrame(trades),pd.DataFrame(log)
+    return dict(margin_mode=margin,modeled_extra_cost_rate=extra,start=300,ending_realized=equity,realized_return_pct=(equity/300-1)*100,closed=len(trades),open=len(active),wins=sum(x['net']>0 for x in trades),realized_drawdown_pct=dd*100,counts=dict(count),quarter={g:dict(q) for g,q in quarter.items()},role_scores=stats),pd.DataFrame(trades),pd.DataFrame(log)
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('--archive',default='perp');a.add_argument('--reuse',action='store_true');x=a.parse_args()
     L.PERIODS=YEAR

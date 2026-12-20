@@ -64,7 +64,18 @@ def governance(db,report,call):
     if winner is None:
         out['auditor'].append('Judge did not identify a valid supporting argument');return out
     out['winning_argument']=winner
-    budget=tier(stats,advice,float(report['risk']['notional']))
+    sizing=report['risk']
+    minimum=float(sizing.get('min_margin',0))
+    if minimum:
+        leverage=float(sizing['leverage_hint'])
+        capacity=float(sizing['notional'])
+        confidence_tier=tier(stats,advice,30)
+        margins=(minimum, max(minimum,30.)) if confidence_tier>=30 else (minimum,)
+        budget=max((m*leverage for m in margins if m*leverage<=capacity+1e-8),default=0) if confidence_tier else 0
+        out['margin_allocation']=budget/leverage
+        out['leverage']=leverage
+    else:
+        budget=tier(stats,advice,float(sizing['notional']))
     if not budget:
         out['auditor'].append('Learning evidence or paper treasury capacity insufficient');return out
     if call is None:

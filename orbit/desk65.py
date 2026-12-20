@@ -24,11 +24,16 @@ class Policy:
     aggregate_risk_fraction: float=.015
     max_notional_fraction: float=1.
     max_positions: int=3
-    leverage_hint: float=20.  # informational; not liquidation or order sizing
+    leverage_hint: float=20.  # informational in legacy sizing
+    min_margin: float=0.  # opt-in leveraged research sizing, not exchange leverage
+    margin_cap_fraction: float=.5
+    extra_cost_rate: float=0.  # stress reserve beyond legacy 0.16% round-trip fee
     def validate(self):
         vals=(self.equity,self.risk_fraction,self.aggregate_risk_fraction,self.max_notional_fraction,self.leverage_hint)
         if not all(math.isfinite(x) and x>0 for x in vals) or self.risk_fraction>self.aggregate_risk_fraction or self.aggregate_risk_fraction>.1 or self.max_positions<1:
             raise ValueError('Invalid paper risk policy')
+        if not all(math.isfinite(x) for x in (self.min_margin,self.margin_cap_fraction,self.extra_cost_rate)) or self.min_margin<0 or not 0<self.margin_cap_fraction<=1 or self.extra_cost_rate<0:
+            raise ValueError('Invalid margin policy')
 
 def extra_evidence(events,symbol,asof):
     """Accept only dated observation records from trusted caller. Do not infer bullish
@@ -56,13 +61,18 @@ def risk(p,policy,active=(),equity=None):
     exposure=sum(float(x['notional']) for x in active)
     if not all(math.isfinite(x) and x>=0 for x in (used,exposure)):raise ValueError('Invalid exposure')
     # Includes modeled fee in initial risk. No assumption of leverage-scaled returns.
-    loss_rate=p.risk/p.entry+FEE
-    reward_rate=abs(p.target-p.entry)/p.entry-FEE
+    cost=FEE+policy.extra_cost_rate
+    loss_rate=p.risk/p.entry+cost
+    reward_rate=abs(p.target-p.entry)/p.entry-cost
     available=max(0.,min(equity*policy.risk_fraction,equity*policy.aggregate_risk_fraction-used))
     notional=max(0.,min(available/loss_rate,equity*policy.max_notional_fraction-exposure))
-    if len(active)>=policy.max_positions:notional=0.
+    minimum=policy.min_margin*policy.leverage_hint
+    if policy.min_margin:
+        notional=min(notional,max(0.,equity*policy.margin_cap_fraction*policy.leverage_hint-exposure))
+    if len(active)>=policy.max_positions or notional+1e-8<minimum:notional=0.
     return dict(equity=equity,notional=notional,risk_dollars=notional*loss_rate,
                 net_rr=reward_rate/loss_rate,leverage_hint=policy.leverage_hint,
+                min_margin=policy.min_margin,minimum_notional=minimum,estimated_cost_rate=cost,
                 modeled_margin_hint=notional/policy.leverage_hint,actual_liquidation_known=False,
                 status='PASS' if notional>0 and reward_rate/loss_rate>=1.5 else 'BLOCK')
 
@@ -103,7 +113,7 @@ def review(bars,symbol,t,p,events=(),policy=Policy(),active=(),call=None,learnin
         if govern_db is not None:
             g=governance(govern_db,report,call);report['governance']=g
             if g['state']=='PAPER_APPROVED':
-                sizing['notional']=g['allocation'];sizing['risk_dollars']=g['allocation']*(p.risk/p.entry+FEE)
+                sizing['notional']=g['allocation'];sizing['risk_dollars']=g['allocation']*(p.risk/p.entry+sizing['estimated_cost_rate'])
                 sizing['modeled_margin_hint']=g['allocation']/policy.leverage_hint
             else:report['status']='WAIT'
         else:report['status']='WAIT'  # treasury journal required for all new desk reports
@@ -137,6 +147,8 @@ def activate_paper(db,k):
         if 'governance' in r and (r['governance']['state']!='PAPER_APPROVED' or r['governance']['allocation']!=r['risk']['notional']):raise ValueError('Treasury approval missing or inconsistent')
         p=Position(**r['council']['evidence']['plan']);t=utc(r['asof']);symbol=r['symbol']
         policy=Policy(**r['policy'])
+        if policy.min_margin:
+            raise ValueError('Leveraged paper activation requires mark/funding-aware ledger; offline sizing only')
         active=[]
         for ticket_body in db.execute("SELECT d.body FROM desk_tickets d JOIN positions p ON p.id=d.position_id WHERE p.status='OPEN'"):
             ar=json.loads(ticket_body[0]);active.append(dict(symbol=ar['symbol'],**ar['risk']))
