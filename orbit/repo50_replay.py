@@ -67,13 +67,16 @@ def load_universe():
         if len(covers)%20==0:print('scanned',len(covers),flush=True)
     return rows,cache,covers,counts
 
-def run(rows,cache):
+def run(rows,cache,adaptive=False):
     equity=peak=300.;dd=0.;active={};queue=[];labels=[];learn=defaultdict(list);seq=0
     db=sqlite3.connect(':memory:');trades=[];decisions=[];c=Counter()
+    from orbit.coin_learning65 import CoinMemory
+    memory=CoinMemory();seen_coins=set()
     def settle(t):
         nonlocal equity,peak,dd
         while labels and labels[0][0]<=t:
-            _,_,rr=heapq.heappop(labels)
+            end,_,rr=heapq.heappop(labels)
+            if adaptive:memory.close_shadow((rr['coin'],rr['d']),rr['R'],end)
             for k in rr['groups']:
                 if rr['groups'][k]==rr['d']:learn[k].append(rr['R'])
         while queue and queue[0][0]<=t:
@@ -81,12 +84,16 @@ def run(rows,cache):
             net=z['net_pct']-.06;pnl=a['notional']*net/100;equity+=pnl;peak=max(peak,equity);dd=max(dd,(peak-equity)/peak)
             rr=net/100/(abs(r['stop']-r['entry'])/r['entry']+.0022)
             record_feedback(db,a['ticket'],report,{'net_R':rr,'net_pct':net},end.isoformat())
+            if adaptive:memory.close_actual((r['coin'],r['d']),rr,end)
             trades.append({**{k:r[k] for k in ('coin','d','entry','stop','target','votes','groups')},'t':r['t'].isoformat(),'end':end.isoformat(),'pnl':pnl,'equity':equity,'notional':a['notional'],'status':z['status'],'changes':z['changes']})
     for seq,r in enumerate(sorted(rows,key=lambda r:(r['t'],r['coin']))):
         t=r['t'];settle(t)
-        if r['shadow_end'] is not None:heapq.heappush(labels,(r['shadow_end'],seq,r))
+        if r['shadow_end'] is not None and (not adaptive or memory.begin((r['coin'],r['d']))):heapq.heappush(labels,(r['shadow_end'],seq,r))
+        elif adaptive and r['shadow_end'] is None:memory.begin((r['coin'],r['d']))
         if t<START:continue
         c['candidates']+=1
+        key=(r['coin'],r['d']);seen_coins.add(key)
+        coin_state=memory.assess(key,t) if adaptive else {'status':'PASS','n':0,'score':0.}
         d=r['d'];son=[k for k,v in r['groups'].items() if v==d];opp=[k for k,v in r['groups'].items() if v==-d]
         hist=[learn[k][-150:] for k in son if len(learn[k])>=20]
         # Equal family weighting, conservative shrink; not a calibrated probability.
@@ -97,12 +104,13 @@ def run(rows,cache):
         why='LEARNER_WAIT';p=Position.open(r['entry'],r['stop'],r['target'])
         pol=Policy(equity=equity,risk_fraction=.02,aggregate_risk_fraction=.03,max_notional_fraction=10,min_margin=20,extra_cost_rate=.0006)
         if r['coin'] in active:why='OVERLAP'
+        elif coin_state['status']!='PASS':why=coin_state['status']
         elif n>=20 and score>.05 and win>=.35 and len(son)>len(opp):
             sizing=risk(p,pol,list(active.values()))
             if sizing['status']!='PASS':why='RISK_WAIT'
             else:
                 b,f=cache[r['coin']]
-                advice=dict(symbol=r['coin'],direction=d,asof=t.isoformat(),variant='repo50',forecast=pred,recommendation='PAPER_RESEARCH_ONLY',directional_confirmation=True)
+                advice=dict(symbol=r['coin'],direction=d,asof=t.isoformat(),variant='repo50',forecast=pred,recommendation='PAPER_RESEARCH_ONLY',directional_confirmation=True,coin_learning=coin_state)
                 ctx=dict(direction=d,variant='structure',trigger_match=1,flow=d*r['flow'],momentum=0)
                 orig=year65.transport(ctx)
                 def call(req):
@@ -116,7 +124,7 @@ def run(rows,cache):
                         return dict(action='APPROVE' if a>0 else 'REJECT' if a<0 else 'ABSTAIN',argument=f'{role}: supports {son}, opposes {opp}',evidence_ids=['strategy_votes'],counterargument='Correlated rules are not independent; weigh opposing families and fees.')
                     return orig(req)
                 try:
-                    report=review(b,r['coin'],t,p,policy=pol,active=list(active.values()),call=call,learning=advice,govern_db=db,strategy_votes={'channels':r['votes'],'families':r['groups']})
+                    report=review(b,r['coin'],t,p,policy=pol,active=list(active.values()),call=call,learning=advice,govern_db=db,strategy_votes={'channels':r['votes'],'families':r['groups'],'coin_learning':coin_state})
                 except ValueError:why='DATA_WAIT'
                 else:
                     c['council_review']+=1
@@ -127,16 +135,19 @@ def run(rows,cache):
                         why='ENTER'
                     else:why='COUNCIL_WAIT'
         c[why]+=1
-        decisions.append(dict(t=t.isoformat(),coin=r['coin'],direction=d,decision=why,score=score,votes=json.dumps(r['votes']),families=json.dumps(r['groups'])))
+        decisions.append(dict(t=t.isoformat(),coin=r['coin'],direction=d,decision=why,score=score,coin_learning=json.dumps(coin_state),votes=json.dumps(r['votes']),families=json.dumps(r['groups'])))
     settle(END)
-    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,END)),trades,decisions
+    return dict(start=300,ending_realized=equity,pnl=equity-300,return_pct=(equity/300-1)*100,drawdown_pct=dd*100,closed=len(trades),wins=sum(x['pnl']>0 for x in trades),open=len(active),counts=dict(c),role_scores=trust(db,END),adaptive=adaptive,coin_status={f'{k[0]}:{k[1]}':memory.assess(k,END) for k in sorted(seen_coins)} if adaptive else {}),trades,decisions
 
 if __name__=='__main__':
+    import argparse
+    ap=argparse.ArgumentParser();ap.add_argument('--adaptive',action='store_true');args=ap.parse_args()
     rows,cache,covers,counts=load_universe()
     print('channels',len(counts),'symbols',len(covers),'dec candidates',sum(r['t']>=START for r in rows),flush=True)
-    result,trades,decisions=run(rows,cache)
+    result,trades,decisions=run(rows,cache,adaptive=args.adaptive)
     result.update(channel_count=50,active_channels=len(counts),signal_counts=dict(counts),symbols=len(covers),start_utc=str(START),end_utc=str(END),mode='H1 adaptation of original repository M15 50 basket channels with deterministic 21-role desk',news=False,minute=False,daily_limit=None)
     result['win_rate']=100*result['wins']/result['closed'] if result['closed'] else None
     result['profit_factor']=sum(x['pnl'] for x in trades if x['pnl']>0)/-sum(x['pnl'] for x in trades if x['pnl']<0) if any(x['pnl']<0 for x in trades) else None
-    Path('orbit/repo50_report.json').write_text(json.dumps(result,indent=2));pd.DataFrame(trades).to_csv('orbit/repo50_trades.csv',index=False);pd.DataFrame(decisions).to_csv('orbit/repo50_decisions.csv',index=False)
-    print(json.dumps({k:v for k,v in result.items() if k not in ('role_scores','signal_counts')},indent=2),flush=True)
+    prefix='orbit/repo50_adaptive' if args.adaptive else 'orbit/repo50'
+    Path(prefix+'_report.json').write_text(json.dumps(result,indent=2));pd.DataFrame(trades).to_csv(prefix+'_trades.csv',index=False);pd.DataFrame(decisions).to_csv(prefix+'_decisions.csv',index=False)
+    print(json.dumps({k:v for k,v in result.items() if k not in ('role_scores','signal_counts','coin_status')},indent=2),flush=True)
