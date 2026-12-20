@@ -34,6 +34,7 @@ def known_context(rows, *, symbol, decision, direction, planned_target=None):
             continue
         _,row=max(found,key=lambda x:x[0])
         fact={"status":"OBSERVED","source_id":row["source_id"],"known_by_utc":row["known_by_utc"],
+              "event_utc":row["event_utc"],"high_impact_verified":row.get("high_impact_verified") is True,
               "evidence_group":row.get("evidence_group") or row["source_id"]}
         if kind in {"whale_flow","sniper_flow","pump_dump","buyback"} and row.get("side") in {-1,1}:
             fact["agrees_with_plan"]=row["side"]==direction
@@ -60,14 +61,19 @@ def evaluate(source, signals, macro, external, out, start, end):
         m=json.loads(line)
         t,s,p=m["key"]
         context[dt(t),s,p]=m
-    groups={"base":baseline,"macro_only":[],"liquidity_only":[],"btc_liquidity":[],"liquidity_btc_and_sourced":[],"external_conflict_veto":[],"seen_map_target_proximity":[]}
+    groups={"base":baseline,"macro_only":[],"liquidity_only":[],"btc_liquidity":[],"liquidity_btc_and_sourced":[],"external_conflict_veto":[],"seen_map_target_proximity":[],"verified_unlock_news_guard":[]}
     report=[]
-    hit_count=Counter()
+    hit_count=Counter(); confirmed_risk_count=0
     for r in baseline:
         m=context[r["t"],r["symbol"],r["id"]]
         p=r["plan"]; ref=m["context"].get("reference_close")
         target=ref*(1+p["offset"])*(1+p["direction"]*p["rr"]*p["risk_frac"]) if ref else None
         info=known_context(rows,symbol=r["symbol"],decision=r["t"],direction=p["direction"],planned_target=target)
+        high_risk=any(info[k].get("high_impact_verified") and
+                      abs((r["t"]-dt(info[k]["event_utc"])).total_seconds())<=3600
+                      for k in ("unlock","news"))
+        confirmed_risk_count+=int(high_risk)
+        if not high_risk:groups["verified_unlock_news_guard"].append(r)
         if admissible_flow(info):groups["external_conflict_veto"].append(r)
         if info["liquidation_map"].get("target_distance_pct",math.inf)<=.5:groups["seen_map_target_proximity"].append(r)
         # Unknown data never boosts a rank or fabricates a news veto.
@@ -79,6 +85,9 @@ def evaluate(source, signals, macro, external, out, start, end):
                            scheduled_macro_window=macro_near(r["t"],events),external=info))
     metrics=[]
     for name, rs in groups.items():
+        if name=="verified_unlock_news_guard" and not confirmed_risk_count:
+            metrics.append(dict(arm=name,status="UNTESTED_NO_VERIFIED_MATCHING_EVENTS"))
+            continue
         if name=="external_conflict_veto" and not any(hit_count[k] for k in ("whale_flow","sniper_flow","pump_dump","buyback")):
             metrics.append(dict(arm=name,status="UNTESTED_NO_TIMESTAMPED_FLOW"))
             continue
