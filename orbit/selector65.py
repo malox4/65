@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import math
+from statistics import median
 
 FEE = .0022
 WAIT = {1: 10, 5: 20, 15: 30, 60: 60, 240: 120}
@@ -109,7 +110,7 @@ def replay(rows, rule, end, initial=300.):
     active = None
     wallet = peak = initial
     drawdown = 0.
-    closed, log = [], []
+    closed, log, comparisons = [], [], []
     reservations = no_fill = busy = skips = multicandidate_picks = 0
 
     def settle(now):
@@ -150,6 +151,11 @@ def replay(rows, rule, end, initial=300.):
             reservations += 1
             multicandidate_picks += len(cohort) > 1
             state = "RESERVED"
+            if len(cohort) > 1 and all(r["release"] <= end for r in cohort):
+                returns = [r["net"]/r["risk"] for r in cohort if r is not selected]
+                chosen = selected["net"]/selected["risk"]
+                # A hindsight diagnostic only: not a feasible policy or ranking input.
+                comparisons.append((chosen-median(returns), max(0., max(returns)-chosen)))
         for s,r in sorted(scored, key=lambda z:(z[1]["symbol"],z[1]["id"])):
             log.append(dict(rule=rule, t=t.isoformat(), state=state, symbol=r["symbol"], plan=r["id"],
                             selection="SELECTED" if r is selected else "SHADOW", score=s,
@@ -162,7 +168,11 @@ def replay(rows, rule, end, initial=300.):
                 no_fill=no_fill, busy_windows=busy, wait_windows=skips, open_at_cutoff=int(active is not None),
                 head_to_head_picks=multicandidate_picks, end_wallet=wallet,
                 pnl_usd=wallet-initial, return_pct=100*(wallet/initial-1),
-                realized_drawdown_pct=drawdown*100), closed, log
+                realized_drawdown_pct=drawdown*100,
+                comparable_picks=len(comparisons),
+                top_or_tied=sum(gap <= 1e-12 for _,gap in comparisons),
+                mean_r_vs_shadow_median=sum(adv for adv,_ in comparisons)/len(comparisons) if comparisons else None,
+                mean_r_vs_perfect_hindsight=-sum(gap for _,gap in comparisons)/len(comparisons) if comparisons else None), closed, log
 
 def run(folder, out, start, end):
     rows = load(folder, start, end)
