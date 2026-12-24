@@ -1,0 +1,106 @@
+{
+  "source": "https://fapi.binance.com/fapi/v1/fundingRate",
+  "start_utc": "2025-12-20T00:00:00Z",
+  "end_utc_inclusive": "2026-12-19T23:59:59.999Z",
+  "symbols": {
+    "XRPUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "BTCUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "ETHUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "BNBUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "1000PEPEUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "SOLUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "ADAUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "DOGEUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "LTCUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "AVAXUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "TRXUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    },
+    "LINKUSDT": {
+      "events": 1095,
+      "pages": 2,
+      "first_utc": "2025-12-20T00:00:00.005000+00:00",
+      "last_utc": "2026-12-19T16:00:00+00:00",
+      "max_gap_hours": 8.000004444444444,
+      "mark_prices": 1095
+    }
+  },
+  "errors": {},
+  "row_count": 13140,
+  "sha256": "82f31074391ae6886c0e57f36aef3bba0202f74ba0d60c2fcd8739135d9ff30d"
+}

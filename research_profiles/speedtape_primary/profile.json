@@ -1,0 +1,59 @@
+{
+  "id": "fleet65-speedtape-h1-veto-paper-v1",
+  "version": "1.0.0",
+  "execution": "paper_only",
+  "status": "primary_research_not_live",
+  "base_commit": "6cb255fd5ad659368919ff27687051aa7eca1dd6",
+  "candidate_chain": [
+    "ABC confirmed core squeeze/head_shoulders/double + H1/H4 alignment + BTC H1 >= neutral + ATR rank>=0.75",
+    "Sweep/Supertrend veto",
+    "AMD дальняя цель (range cap≤3R) + OB nearer target cap",
+    "Strong D1 EMA20/50 slope 5 bars & gap>=0.5ATR",
+    "M15 confirmed pivot2/2 impulse + BOS >=1.5 ATR, origin SL ±0.1ATR risk-equivalent first, TP extension 1.618 - 0.05ATR second",
+    "Active Tokyo 09-18 / London 08-17 / NewYork 08-17 in local IANA zones",
+    "65 SpeedTape original Pine opposite fresh H1 side veto; WAIT allowed, 5 subsequent closed H1 bars inclusive"
+  ],
+  "market": "Binance USD-M perpetual",
+  "initial_balance_usd": 300,
+  "leverage": 20,
+  "margin_cap_usd": 20,
+  "max_positions": 2,
+  "time_exit": false,
+  "single_tp_sl": true,
+  "fee_per_side": 0.0004,
+  "slippage_per_side": 0.0001,
+  "stress_fee_per_side": 0.0008,
+  "stress_slippage_per_side": 0.0002,
+  "min_rr": 1.4,
+  "stop_pct": [
+    0.0025,
+    0.05
+  ],
+  "tick_floors_from_warmup": {
+    "BTCUSDT": 0.1,
+    "ETHUSDT": 0.01,
+    "BNBUSDT": 0.01,
+    "XRPUSDT": 0.0001,
+    "SOLUSDT": 0.001,
+    "1000PEPEUSDT": 1e-07,
+    "DOGEUSDT": 1e-05,
+    "ADAUSDT": 0.0001,
+    "AVAXUSDT": 0.001,
+    "LINKUSDT": 0.001,
+    "LTCUSDT": 0.01,
+    "TRXUSDT": 1e-05
+  },
+  "source_speedtape_pine": "tradingview/lesson_speed_tape.pine",
+  "source_pine_sha256": "4de12aa74aefe15ce11d49799dec133daf826a49baaa833531f9205023dd3fbf",
+  "periods": {
+    "warmup_start": "2025-11-10T00:00:00Z",
+    "daily_warmup_start": "2024-11-11T00:00:00Z",
+    "annual": "2025-12-20..2026-12-20 UTC exclusive",
+    "holdout_start": "2026-09-20T00:00:00Z"
+  },
+  "known_limitations": [
+    "historical result selected posthoc; not live proof",
+    "minute OHLC proxy of source indicator; not orderbook, native Pine runtime not used",
+    "no live integration or order endpoints"
+  ]
+}
