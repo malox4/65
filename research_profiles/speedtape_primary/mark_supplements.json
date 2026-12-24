@@ -1,0 +1,158 @@
+{
+ "BTCUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/BTCUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/BTCUSDT/1m/BTCUSDT-1m-2026-06-29.zip",
+    "200e2ef30a86e9f91c011dae30d864f73c8480fddecc73ea227958596f6cd11c",
+    35364,
+    "ok"
+   ]
+  ]
+ },
+ "ETHUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/ETHUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ETHUSDT/1m/ETHUSDT-1m-2026-06-29.zip",
+    "cc07f9a3f5580a443512096c2de20d3d59a52be76f07668c87a6418bf762f07b",
+    32194,
+    "ok"
+   ]
+  ]
+ },
+ "BNBUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/BNBUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/BNBUSDT/1m/BNBUSDT-1m-2026-06-29.zip",
+    "87521aba2193e665d9ce233c27169189d9e9e5c68d533d44a0be09652142ff96",
+    31288,
+    "ok"
+   ]
+  ]
+ },
+ "XRPUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/XRPUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/XRPUSDT/1m/XRPUSDT-1m-2026-06-29.zip",
+    "d9322aaa740a8d48676eb97ee707e5e2f23d412849cf3f5aef9f1d60bbcbd835",
+    25714,
+    "ok"
+   ]
+  ]
+ },
+ "SOLUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/SOLUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/SOLUSDT/1m/SOLUSDT-1m-2026-06-29.zip",
+    "98911fdf3ed80b200270f730004739f10034c8f1902227452cc87ad521df229d",
+    30410,
+    "ok"
+   ]
+  ]
+ },
+ "1000PEPEUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/1000PEPEUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/1000PEPEUSDT/1m/1000PEPEUSDT-1m-2026-06-29.zip",
+    "d56cf7daff41a97c134d93bcc3d987a3ca0735d0c30eeb0e0d1cae4ecec5d4a2",
+    24024,
+    "ok"
+   ]
+  ]
+ },
+ "DOGEUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/DOGEUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/DOGEUSDT/1m/DOGEUSDT-1m-2026-06-29.zip",
+    "0f76c65be9b4d84ebca646acfa8bafae837801d1739a786d36c66a5969ca7024",
+    24133,
+    "ok"
+   ]
+  ]
+ },
+ "ADAUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/ADAUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ADAUSDT/1m/ADAUSDT-1m-2026-06-29.zip",
+    "997ad3b1b8a91cc243c64fa334425926d902b0ce06a57ad84df3c387f5f1e959",
+    23737,
+    "ok"
+   ]
+  ]
+ },
+ "AVAXUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/AVAXUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/AVAXUSDT/1m/AVAXUSDT-1m-2026-06-29.zip",
+    "eb7b11701d67eb5e303eab76e589850f1fe15cb3eb6b3ce2b77c585cbfbaaf73",
+    27631,
+    "ok"
+   ]
+  ]
+ },
+ "LINKUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/LINKUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/LINKUSDT/1m/LINKUSDT-1m-2026-06-29.zip",
+    "281bb661ee8d53946a60f8514a64328ca6cdec45c97138baac238873d2b46774",
+    27097,
+    "ok"
+   ]
+  ]
+ },
+ "LTCUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/LTCUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/LTCUSDT/1m/LTCUSDT-1m-2026-06-29.zip",
+    "0b485ead1804ed3d81aaeb0bac3c3e912b146771550deb3ed069bb8f94b36b16",
+    25294,
+    "ok"
+   ]
+  ]
+ },
+ "TRXUSDT": {
+  "original_gaps": 1440,
+  "remaining": 0,
+  "sources": [
+   [
+    "marks_fix/TRXUSDT-1m-2026-06-29.zip",
+    "https://data.binance.vision/data/futures/um/daily/markPriceKlines/TRXUSDT/1m/TRXUSDT-1m-2026-06-29.zip",
+    "3bf346a82f08ce369839b346b01e9e5befb517228e3dbc8f9a855b07702b0845",
+    24511,
+    "ok"
+   ]
+  ]
+ }
+}

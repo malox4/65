@@ -1,0 +1,379 @@
+{
+  "normalized_inputs": [
+    {
+      "path": "klines_BTCUSDT.npy",
+      "role": "trade",
+      "sha256": "8ccf5eacd4f78b92b7cb4c867b511556f0edcc58710d79c7b2a995d74541db8a",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_BTCUSDT.npy",
+      "role": "mark",
+      "sha256": "60bf45d9059ad8a6eeb43dd70050abb4b19696f8a25c1e244653492c01641d0b",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/BTCUSDT.npy",
+      "role": "daily",
+      "sha256": "495c7cab2b8b44c432457fdd1d20de25674d773390c86643be0f05fdef874503",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_ETHUSDT.npy",
+      "role": "trade",
+      "sha256": "a11d7dc7a30ce5c96341e797b4892fe3776b9830843e6b8e7b180d48e9dfe3c1",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_ETHUSDT.npy",
+      "role": "mark",
+      "sha256": "f25525a87fc4ef397b499ecbeb7e2f190f9b4cb6ed479757fe38a0dee438b40b",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/ETHUSDT.npy",
+      "role": "daily",
+      "sha256": "4e109ea8d259b656056ccb3f69e9d7b4b978802985e01570ba1b0d3c7e0394c8",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_BNBUSDT.npy",
+      "role": "trade",
+      "sha256": "ec5c152897f744a8fd1eefaf607f1a57e0769a6a144e4e066948166922979360",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_BNBUSDT.npy",
+      "role": "mark",
+      "sha256": "5e67dd75fcf2649ff340db5ea086e64796c3c75e758040a9e95caf6ba70554c6",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/BNBUSDT.npy",
+      "role": "daily",
+      "sha256": "e76b7bb658bff04da179aabb372eddaedd319000e909206fff3e4f1145761abe",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_XRPUSDT.npy",
+      "role": "trade",
+      "sha256": "dff52890be1baee2934d39d2927fd346c5aff07ba8c59c97f02395ec3eec817b",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_XRPUSDT.npy",
+      "role": "mark",
+      "sha256": "3cc9108c645bb1e0d91a75ca39c6f1b5d91a069211aab5936c02723a7dfa086b",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/XRPUSDT.npy",
+      "role": "daily",
+      "sha256": "9254993f326a4100b6851920aab4c6fa111da48be68354990ad40949988101f1",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_SOLUSDT.npy",
+      "role": "trade",
+      "sha256": "98a3ef40836fc3cb8b1c5be85dac58f0a3abae992ceb12d58eba5bb58632334b",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_SOLUSDT.npy",
+      "role": "mark",
+      "sha256": "c422e5c229bb7b18a5bf511866b9c7f80d8b102407b9a53778dcb85ff87ff8a6",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/SOLUSDT.npy",
+      "role": "daily",
+      "sha256": "453869e151e5c3747a106c9267bfd0ac2841d6aafef7ef4991cac6382a768510",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_1000PEPEUSDT.npy",
+      "role": "trade",
+      "sha256": "ce20293124b89f6aadb67e17739e48285e81ea61710e29d0d970501d17cb75e4",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_1000PEPEUSDT.npy",
+      "role": "mark",
+      "sha256": "ec71b9d626158bbbd93449970ffabae8321e2335b76354bcb3c6d6d59d48f642",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/1000PEPEUSDT.npy",
+      "role": "daily",
+      "sha256": "eba7b3edb45361102cd7a78997af03d1783ebcf604fb56546946b36e2cd7156e",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_DOGEUSDT.npy",
+      "role": "trade",
+      "sha256": "f58b16015487f82d4335995e6dbb462ad472dd183ddf209a58167e5a69d6bbff",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_DOGEUSDT.npy",
+      "role": "mark",
+      "sha256": "25c0cb885042aa03ddd2d4673991202bc6e250ea6116e3bc0a798ef06278d74b",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/DOGEUSDT.npy",
+      "role": "daily",
+      "sha256": "53d515dcf56954263afdb19fefd4dd34d79f7e39bc1aad6f5daf79bb31216620",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_ADAUSDT.npy",
+      "role": "trade",
+      "sha256": "e61a39821522be1e04e2d7741124f33e79a9083da877bbd1dc0ca05dc507011b",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_ADAUSDT.npy",
+      "role": "mark",
+      "sha256": "17893cecd37f8a24c9b68028b1d97ddcf8b1844531dd2250c8213103733d781e",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/ADAUSDT.npy",
+      "role": "daily",
+      "sha256": "90fbf4041cf10997a4951afaa5ea9362ae5ba20ec5b72f0334507093f1ceb6a2",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_AVAXUSDT.npy",
+      "role": "trade",
+      "sha256": "f5ade2be2f9d3f42a31621f12dcd4ba89efd44802932f6018e7354af67d7ea80",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_AVAXUSDT.npy",
+      "role": "mark",
+      "sha256": "c6b64bda23f38856b86fad1ed372c969ac0cbe7a0d4b90e183254bf5c0e2cd84",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/AVAXUSDT.npy",
+      "role": "daily",
+      "sha256": "aff82da0296eff2c8d7012c18269c9f882695a6f3db6f26415998f07765f60ae",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_LINKUSDT.npy",
+      "role": "trade",
+      "sha256": "23c1c55567f20679cf7935c14ea71a8fc9217f3edf318d9fb11dca12bb7bce7d",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_LINKUSDT.npy",
+      "role": "mark",
+      "sha256": "63910ed61576e23c65395541f3c568792aafbfce8fef1c68b74a4a524fefe29c",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/LINKUSDT.npy",
+      "role": "daily",
+      "sha256": "edca592921417e5506a835d5f5e9e1bbb8e663c4e11bb2bbab47f5da3f43d083",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_LTCUSDT.npy",
+      "role": "trade",
+      "sha256": "dfc60159d14949c1c6a90c33f8be1a413310183e0db7d4ff32596a8b3ac0fcd5",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_LTCUSDT.npy",
+      "role": "mark",
+      "sha256": "5305b1eeff17ddaeb39042f5f03c234b1e3005765d8304db55f93f648b81c0be",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/LTCUSDT.npy",
+      "role": "daily",
+      "sha256": "8e5467030fcb626eea403b2059d6556e93af19e4871fe49587e9fcf3316bafea",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "klines_TRXUSDT.npy",
+      "role": "trade",
+      "sha256": "2785a2927f00a680dcba460e9d3a84424bd82d725740c64c00d5f648647f49ea",
+      "shape": [
+        583200,
+        6
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "marks_TRXUSDT.npy",
+      "role": "mark",
+      "sha256": "e048e9ea24cc1785a32ff1af3f1cc7a70c4749565100e5a6dfe108f8b8f02844",
+      "shape": [
+        525600,
+        4
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "trend-daily/TRXUSDT.npy",
+      "role": "daily",
+      "sha256": "0db273630ef49d8b81ecebf1e98e8df2f75900384db6cd8db9cabe6cf2b1c422",
+      "shape": [
+        769,
+        7
+      ],
+      "dtype": "float64"
+    },
+    {
+      "path": "funding.csv",
+      "role": "funding",
+      "sha256": "82f31074391ae6886c0e57f36aef3bba0202f74ba0d60c2fcd8739135d9ff30d"
+    }
+  ],
+  "frozen_pre_fib_sha256": "f03469bf62c08fc09dc0738f3bf89269223b3e4d28fafe85e62a82a9b522a83d",
+  "expected_selected_sha256": "3805b9bd12312b31bd53fbc39a8bdd2eb196db023d8aa0653f211021b6a048ef",
+  "expected_results_sha256": "ff885e47c422d3e6308c80fb9ea92136ab370bbf14629f760607a98dfac44cd0",
+  "raw_archive_manifests": [
+    "trade_archives.json",
+    "mark_archives.json",
+    "mark_supplements.json",
+    "funding_manifest.json",
+    "daily_manifest.json"
+  ]
+}

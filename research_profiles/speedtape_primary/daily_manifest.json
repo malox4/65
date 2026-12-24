@@ -1,0 +1,122 @@
+[
+ {
+  "symbol": "BTCUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "aa0c2c0a5797a480eaa7fdc88aba32ba8bf56891d65b8fe1321ad4b804bee161",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "ETHUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "6a0b13a720f64adb989f14e759b93eca9f7529d54a2351cf3196f31091427203",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "BNBUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=BNBUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "967739a62fddbb14e19c1aec436d5610876e1f3e3dfef94dbaa4bb78136f9d33",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "XRPUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=XRPUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "e4fe7882309c23dcdeec69272190e62bae7520888ccbe15a17fca281eec137e6",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "SOLUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "6a30e230e0f2a0bbac07086ebafe8e73ee08d3ffaee0aa77ba4899bdb43fda9a",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "1000PEPEUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=1000PEPEUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "24c96cb35485f2142e79622e7c29f1ccf59638670ca6fc3fbc339c17edc2e446",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "DOGEUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=DOGEUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "b105fcb1c7cbb384e74ec5920bb46e12c61e9868500073f7d503e51161481c19",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "ADAUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=ADAUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "86a6f25ca0cfe03296a2d63717cfcc3586063180816a8411fbc74c1a84263dee",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "AVAXUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=AVAXUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "316a9686f35045f4bf64f5a8ce443638f393f7c31e4d1d7e199b1acf721e56d2",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "LINKUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=LINKUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "f3f136dc31f29244514eefcdde960506f2e584793c5d01b868fa343a35518f6e",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "LTCUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=LTCUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "cc5e9cfabc49bcf80b8c5f7a9ddef493ed204fe1bae718ac0000b7485855f3c3",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ },
+ {
+  "symbol": "TRXUSDT",
+  "source": "https://fapi.binance.com/fapi/v1/klines?symbol=TRXUSDT&interval=1d&startTime=1731283200000&endTime=1764547199999&limit=1000",
+  "sha256": "b7ca581a1f72e717634420bbac5927dc600e9393a11e41bb0cce60c5ed073992",
+  "warmup_start": "2024-11-11T00:00:00+00:00",
+  "prehistory_bars": 364,
+  "overlap_days": 21,
+  "overlap_max_relative_OHLC_error": 0.0,
+  "total_daily_bars": 769
+ }
+]
